@@ -85,6 +85,9 @@ class BleBmsClient(private val context: Context) : BmsClient {
     private var reconnectAttempts = 0
     private var pollIntervalMs = 1_000L
 
+    /** When true a lost link is retried indefinitely (background monitoring); otherwise a few times. */
+    @Volatile var keepReconnecting = false
+
     private val assembler = JbdFrameAssembler()
     private val writeQueue = Channel<ByteArray>(Channel.UNLIMITED)
     private val writeDone = Channel<Unit>(Channel.CONFLATED)
@@ -277,14 +280,14 @@ class BleBmsClient(private val context: Context) : BmsClient {
         _connection.value = ConnectionState.Disconnected
         if (userRequestedDisconnect) return
         val device = _device.value ?: return
-        if (reconnectAttempts >= MAX_RECONNECTS) {
+        if (!keepReconnecting && reconnectAttempts >= MAX_RECONNECTS) {
             _errors.tryEmit("Se perdió la conexión con ${device.name}")
             _device.value = null
             return
         }
         reconnectAttempts++
         reconnectJob = scope.launch {
-            delay(RECONNECT_DELAY_MS)
+            delay(if (reconnectAttempts <= MAX_RECONNECTS) RECONNECT_DELAY_MS else RECONNECT_SLOW_DELAY_MS)
             if (!userRequestedDisconnect) openGatt(device)
         }
     }
@@ -391,5 +394,6 @@ class BleBmsClient(private val context: Context) : BmsClient {
         const val REQUESTED_MTU = 247
         const val MAX_RECONNECTS = 5
         const val RECONNECT_DELAY_MS = 3_000L
+        const val RECONNECT_SLOW_DELAY_MS = 15_000L
     }
 }

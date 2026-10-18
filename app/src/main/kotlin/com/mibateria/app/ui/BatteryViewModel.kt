@@ -1,102 +1,53 @@
 package com.mibateria.app.ui
 
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
 import com.mibateria.app.MiBateriaApp
-import com.mibateria.app.ble.BmsClient
-import com.mibateria.app.ble.ConnectionState
+import com.mibateria.app.alerts.AlertKind
+import com.mibateria.app.alerts.AlertRule
 import com.mibateria.app.ble.ScannedDevice
 import com.mibateria.app.data.TemperatureUnit
-import com.mibateria.protocol.BatteryInfo
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
+import com.mibateria.app.data.ThemeMode
 
-/**
- * Bridges the UI to whichever [BmsClient] is active (real Bluetooth or demo). Switching clients
- * only swaps what the exposed flows point at, so screens never need to know which one it is.
- */
-@OptIn(ExperimentalCoroutinesApi::class)
+/** Thin adapter between the screens and the process-wide [com.mibateria.app.BatteryHub] and stores. */
 class BatteryViewModel(private val app: MiBateriaApp) : ViewModel() {
+    private val hub = app.hub
 
-    private val active = MutableStateFlow<BmsClient>(app.bleClient)
-
-    val isDemo: StateFlow<Boolean> = active.mapState { it === app.demoClient }
-
-    val connection: StateFlow<ConnectionState> = active.switchState(ConnectionState.Disconnected) { it.connection }
-    val scanning: StateFlow<Boolean> = active.switchState(false) { it.scanning }
-    val scanResults: StateFlow<List<ScannedDevice>> = active.switchState(emptyList()) { it.scanResults }
-    val device: StateFlow<ScannedDevice?> = active.switchState(null) { it.device }
-    val battery: StateFlow<BatteryInfo?> = active.switchState(null) { it.battery }
-    val cells: StateFlow<List<Double>> = active.switchState(emptyList()) { it.cells }
-    val hardwareVersion: StateFlow<String?> = active.switchState(null) { it.hardwareVersion }
-    val errors = active.flatMapLatest { it.errors }
-
+    val isDemo = hub.isDemo
+    val connection = hub.connection
+    val scanning = hub.scanning
+    val scanResults = hub.scanResults
+    val device = hub.device
+    val battery = hub.battery
+    val cells = hub.cells
+    val hardwareVersion = hub.hardwareVersion
+    val errors = hub.errors
     val history = app.history.samples
-    val temperatureUnit: StateFlow<TemperatureUnit> = app.settings.temperatureUnit
-    val refreshSeconds: StateFlow<Int> = app.settings.refreshSeconds
 
-    init {
-        viewModelScope.launch {
-            combine(battery.filterNotNull(), cells) { info, cells -> info to cells }
-                .collect { (info, cells) -> app.history.record(info, cells) }
-        }
-        viewModelScope.launch {
-            refreshSeconds.collect { s ->
-                app.bleClient.setPollIntervalMs(s * 1_000L)
-                app.demoClient.setPollIntervalMs(s * 1_000L)
-            }
-        }
-    }
+    val temperatureUnit = app.settings.temperatureUnit
+    val themeMode = app.settings.themeMode
+    val refreshSeconds = app.settings.refreshSeconds
+    val backgroundMonitoring = app.settings.backgroundMonitoring
+    val showPowerInNotification = app.settings.showPowerInNotification
+    val alertConfig = app.alertStore.config
 
-    fun startScan() = active.value.startScan()
-    fun stopScan() = active.value.stopScan()
+    val lastDeviceName: String? get() = hub.lastDeviceName
 
-    fun connect(device: ScannedDevice) {
-        stopScan()
-        if (!isDemo.value) app.settings.rememberDevice(device.name, device.address)
-        active.value.connect(device)
-    }
-
-    fun connectLast() {
-        val name = app.settings.lastDeviceName ?: return
-        val address = app.settings.lastDeviceAddress ?: return
-        connect(ScannedDevice(name, address, 0))
-    }
-
-    val lastDeviceName: String? get() = app.settings.lastDeviceName
-
-    fun startDemo() {
-        app.bleClient.disconnect()
-        active.value = app.demoClient
-        app.history.clear()
-        app.demoClient.connect(app.demoClient.scanResults.value.first())
-    }
-
-    fun disconnect() {
-        val wasDemo = isDemo.value
-        active.value.disconnect()
-        if (wasDemo) {
-            active.value = app.bleClient
-            app.history.clear()
-        }
-    }
-
-    fun setMos(chargeEnabled: Boolean, dischargeEnabled: Boolean) = active.value.setMos(chargeEnabled, dischargeEnabled)
+    fun startScan() = hub.startScan()
+    fun stopScan() = hub.stopScan()
+    fun connect(device: ScannedDevice) = hub.connect(device)
+    fun connectLast() = hub.connectLast()
+    fun startDemo() = hub.startDemo()
+    fun disconnect() = hub.disconnect()
+    fun setMos(chargeEnabled: Boolean, dischargeEnabled: Boolean) = hub.setMos(chargeEnabled, dischargeEnabled)
     fun clearHistory() = app.history.clear()
+
     fun setTemperatureUnit(unit: TemperatureUnit) = app.settings.setTemperatureUnit(unit)
+    fun setThemeMode(mode: ThemeMode) = app.settings.setThemeMode(mode)
     fun setRefreshSeconds(seconds: Int) = app.settings.setRefreshSeconds(seconds)
+    fun setBackgroundMonitoring(enabled: Boolean) = app.settings.setBackgroundMonitoring(enabled)
+    fun setShowPowerInNotification(show: Boolean) = app.settings.setShowPowerInNotification(show)
 
-    private fun <T> StateFlow<BmsClient>.switchState(initial: T, selector: (BmsClient) -> kotlinx.coroutines.flow.Flow<T>): StateFlow<T> =
-        flatMapLatest(selector).stateIn(viewModelScope, SharingStarted.Eagerly, initial)
-
-    private fun <T> StateFlow<BmsClient>.mapState(transform: (BmsClient) -> T): StateFlow<T> =
-        kotlinx.coroutines.flow.flow { collect { emit(transform(it)) } }
-            .stateIn(viewModelScope, SharingStarted.Eagerly, transform(value))
+    fun setAlertsEnabled(enabled: Boolean) = app.alertStore.setMasterEnabled(enabled)
+    fun setAlertRule(kind: AlertKind, rule: AlertRule) = app.alertStore.setRule(kind, rule)
+    fun sendTestNotification() = app.notifier.postTest()
 }

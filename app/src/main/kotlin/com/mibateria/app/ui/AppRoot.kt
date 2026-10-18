@@ -16,7 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -50,13 +50,15 @@ import com.mibateria.app.ui.screens.DashboardScreen
 import com.mibateria.app.ui.screens.DeviceListScreen
 import com.mibateria.app.ui.screens.HistoryScreen
 import com.mibateria.app.ui.screens.ParametersScreen
+import com.mibateria.app.ui.screens.SettingsActions
 import com.mibateria.app.ui.screens.SettingsScreen
+import com.mibateria.app.ui.screens.SettingsState
 
 private enum class Tab(val label: Int, val icon: ImageVector) {
     History(R.string.nav_history, Icons.Filled.DateRange),
     Control(R.string.nav_control, Icons.Filled.Build),
     RealTime(R.string.nav_realtime, Icons.Filled.Home),
-    Parameters(R.string.nav_parameters, Icons.Filled.Info),
+    Parameters(R.string.nav_parameters, Icons.Filled.Notifications),
     Settings(R.string.nav_settings, Icons.Filled.Settings),
 }
 
@@ -87,6 +89,10 @@ fun AppRoot(vm: BatteryViewModel) {
     val unit by vm.temperatureUnit.collectAsStateWithLifecycle()
     val refresh by vm.refreshSeconds.collectAsStateWithLifecycle()
     val isDemo by vm.isDemo.collectAsStateWithLifecycle()
+    val themeMode by vm.themeMode.collectAsStateWithLifecycle()
+    val backgroundMonitoring by vm.backgroundMonitoring.collectAsStateWithLifecycle()
+    val showPower by vm.showPowerInNotification.collectAsStateWithLifecycle()
+    val alertConfig by vm.alertConfig.collectAsStateWithLifecycle()
 
     var permissionsGranted by remember { mutableStateOf(hasPermissions(context)) }
     var btEnabled by remember { mutableStateOf(bluetoothEnabled(context)) }
@@ -98,6 +104,16 @@ fun AppRoot(vm: BatteryViewModel) {
     }
     val enableBtLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         btEnabled = bluetoothEnabled(context)
+    }
+
+    val notificationLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    // Notifications (the status bar and the alerts) need a runtime permission on Android 13+.
+    val ensureNotifications = {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
     }
 
     val snackbar = remember { SnackbarHostState() }
@@ -159,15 +175,37 @@ fun AppRoot(vm: BatteryViewModel) {
                         onOpenDevices = { showDevices = true },
                         modifier = modifier,
                     )
-                    Tab.Parameters -> ParametersScreen(battery, hardware, device, modifier)
-                    Tab.Settings -> SettingsScreen(
+                    Tab.Parameters -> ParametersScreen(
+                        config = alertConfig,
+                        battery = battery,
                         unit = unit,
-                        refreshSeconds = refresh,
-                        deviceName = device?.name,
-                        isDemo = isDemo,
-                        onUnit = vm::setTemperatureUnit,
-                        onRefresh = vm::setRefreshSeconds,
-                        onDisconnect = vm::disconnect,
+                        backgroundMonitoring = backgroundMonitoring,
+                        onMasterChange = { if (it) ensureNotifications(); vm.setAlertsEnabled(it) },
+                        onRuleChange = vm::setAlertRule,
+                        onEnableBackground = { ensureNotifications(); vm.setBackgroundMonitoring(true) },
+                        onTest = { ensureNotifications(); vm.sendTestNotification() },
+                        modifier = modifier,
+                    )
+                    Tab.Settings -> SettingsScreen(
+                        state = SettingsState(
+                            themeMode = themeMode,
+                            unit = unit,
+                            refreshSeconds = refresh,
+                            backgroundMonitoring = backgroundMonitoring,
+                            showPower = showPower,
+                            isDemo = isDemo,
+                            device = device,
+                            battery = battery,
+                            hardwareVersion = hardware,
+                        ),
+                        actions = SettingsActions(
+                            onThemeMode = vm::setThemeMode,
+                            onUnit = vm::setTemperatureUnit,
+                            onRefresh = vm::setRefreshSeconds,
+                            onBackgroundMonitoring = { if (it) ensureNotifications(); vm.setBackgroundMonitoring(it) },
+                            onShowPower = vm::setShowPowerInNotification,
+                            onDisconnect = vm::disconnect,
+                        ),
                         modifier = modifier,
                     )
                 }

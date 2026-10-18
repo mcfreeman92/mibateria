@@ -12,11 +12,23 @@ potencia y corriente**.
 | **Tiempo real** | Gauge de carga (%), tiempo estimado de carga/descarga, estado de MOS / balanceo / protección, voltaje, corriente, potencia, energía restante (Wh), capacidad (Ah), ciclos, celda máx/mín/diferencia/promedio, temperaturas y voltaje de cada celda |
 | **Historial** | Curvas de voltaje de celdas, carga %, temperatura y potencia (con la corriente en el eje derecho); ventanas de 15 min a 24 h |
 | **Control** | Interruptores de MOS de carga y descarga (piden confirmación al apagar) |
-| **Parámetros** | Información básica y capacidades (solo lectura) |
-| **Ajustes** | °C/°F, frecuencia de actualización, desconectar |
+| **Parámetros** | Límites de alerta: voltaje mín/máx, corriente y potencia máx de carga y de descarga, temperatura mín/máx y carga mínima. Cada límite se activa por separado |
+| **Ajustes** | Tres pestañas: **General** (tema claro/oscuro/sistema, °C/°F, frecuencia de actualización), **Notificaciones** (barra de notificación, mostrar potencia, restricciones de batería) y **Dispositivo** (información de solo lectura y desconectar) |
 
 Hay un **modo demo** (botón al pie de la lista de dispositivos) que simula una batería de 8S 100 Ah
 para probar la interfaz sin estar cerca de la batería.
+
+## Segundo plano, barra de notificación y alertas
+
+- **Barra de notificación** (Ajustes > Notificaciones): activa un servicio en primer plano que mantiene la
+  conexión Bluetooth con la app cerrada y muestra la carga (también como número en el ícono de la barra de
+  estado), el estado, el tiempo de autonomía (descargando) o de carga completa (cargando) y, si lo
+  habilitas, la potencia. Si se pierde la señal reintenta la conexión de forma indefinida.
+- **Alertas** (pestaña Parámetros): cuando una lectura pasa un límite durante más de 3 s llega una
+  notificación con sonido; se repite cada 10 min mientras siga excedido y se retira sola cuando vuelve
+  a la normalidad (con un margen del 2 % para que no parpadee). Con la app cerrada solo funcionan si la
+  barra de notificación está activa.
+- Android 13+ pide permiso de notificaciones al activar cualquiera de las dos.
 
 ## Cómo se calcula lo que no viene directo del BMS
 
@@ -29,7 +41,8 @@ para probar la interfaz sin estar cerca de la batería.
 
 ```
 protocol/   Kotlin puro (JVM): tramas JBD, ensamblador de notificaciones BLE, decodificadores. Con pruebas.
-app/        Android: cliente BLE, modo demo, ViewModel, pantallas Compose.
+app/        Android: cliente BLE, modo demo, BatteryHub (estado del proceso), motor de alertas,
+            servicio en primer plano, notificaciones, pantallas Compose.
 ```
 
 Protocolo BLE: servicio `0xFF00`, notificaciones `0xFF01`, escritura `0xFF02` (también se admite el
@@ -41,17 +54,23 @@ esquema `0xFFE0/0xFFE1`). Comandos usados: `0x03` info básica, `0x04` celdas, `
 Requiere JDK 17+ y el SDK de Android (API 35).
 
 ```
-./gradlew :protocol:test          # pruebas del protocolo
+./gradlew :protocol:test :app:testDebugUnitTest   # pruebas del protocolo y de las alertas
 ./gradlew :app:assembleDebug      # app/build/outputs/apk/debug/app-debug.apk
+./gradlew :app:assembleRelease    # app/build/outputs/apk/release/app-release.apk
 ```
+
+**Firma del release:** si existe `keystore.properties` en la raíz (ignorado por git) con `storeFile`,
+`storePassword`, `keyAlias` y `keyPassword`, se firma con esa clave. Sin él se firma con la clave de
+depuración, suficiente para instalarla en tu teléfono pero no para publicarla.
 
 Cada push también genera la APK de depuración como artefacto de GitHub Actions.
 
 ## Limitaciones actuales
 
-- El historial vive solo en memoria mientras la app está abierta (no se guarda en disco).
-- No hay servicio en segundo plano: al cerrar la app o si Android la suspende se corta la conexión.
-- Los parámetros (capacidad nominal, nº de celdas, protecciones) son de solo lectura; calibración,
-  reinicio de capacidad y ajuste de umbrales no están implementados.
-- Sin probar contra una batería real todavía; la lógica del protocolo está cubierta con pruebas
-  construidas a partir de los valores de las capturas de la app original.
+- El historial vive solo en memoria mientras el proceso de la app está vivo (no se guarda en disco).
+- Si Android mata la app (o reinicias el teléfono) la conexión no se restablece sola; hay que abrir la
+  app y conectar. Algunos fabricantes son agresivos con el segundo plano: revisa Ajustes > Notificaciones.
+- Los datos del Dispositivo son de solo lectura; calibración, reinicio de capacidad y ajuste de umbrales
+  de protección del BMS no están implementados.
+- Sin probar contra una batería real todavía; la lógica del protocolo y de las alertas está cubierta con
+  pruebas construidas a partir de los valores de las capturas de la app original.
