@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Mi Batería</string>
+
+    <!-- Navigation -->
+    <string name="nav_history">Historial</string>
+    <string name="nav_control">Control</string>
+    <string name="nav_realtime">Tiempo real</string>
+    <string name="nav_parameters">Parámetros</string>
+    <string name="nav_settings">Ajustes</string>
+
+    <!-- Device list -->
+    <string name="devices_title">Dispositivos</string>
+    <string name="devices_scan">Buscar</string>
+    <string name="devices_stop">Detener</string>
+    <string name="devices_connect">Conectar</string>
+    <string name="devices_connecting">Conectando…</string>
+    <string name="devices_empty">No se encontraron baterías. Acerca el teléfono a la batería y pulsa Buscar.</string>
+    <string name="devices_demo">Modo demo (sin batería)</string>
+    <string name="devices_last">Última batería: %1$s</string>
+    <string name="devices_bt_off">Bluetooth está apagado. Enciéndelo para buscar baterías.</string>
+    <string name="devices_permission">Se necesita permiso de Bluetooth para buscar tu batería.</string>
+    <string name="devices_grant">Conceder permiso</string>
+    <string name="devices_back">Volver</string>
+    <string name="devices_enable_bt">Activar Bluetooth</string>
+    <string name="devices_disconnect">Desconectar</string>
+    <string name="devices_reconnecting">Reconectando…</string>
+
+    <!-- Dashboard -->
+    <string name="rt_device_list">Dispositivos</string>
+    <string name="rt_soc">Carga</string>
+    <string name="rt_time_charge">Tiempo estimado de carga</string>
+    <string name="rt_time_discharge">Tiempo estimado de descarga</string>
+    <string name="rt_time_idle">En reposo</string>
+    <string name="rt_waiting">Esperando datos de la batería…</string>
+    <string name="rt_chg_mos">MOS carga</string>
+    <string name="rt_dis_mos">MOS descarga</string>
+    <string name="rt_balance">Balanceo</string>
+    <string name="rt_protection">Protección</string>
+    <string name="rt_on">ON</string>
+    <string name="rt_off">OFF</string>
+    <string name="rt_voltage">Voltaje</string>
+    <string name="rt_current">Corriente</string>
+    <string name="rt_power">Potencia</string>
+    <string name="rt_energy">Energía</string>
+    <string name="rt_capacity">Capacidad</string>
+    <string name="rt_cycles">Ciclos</string>
+    <string name="rt_vol_high">Celda máx.</string>
+    <string name="rt_vol_low">Celda mín.</string>
+    <string name="rt_vol_diff">Diferencia</string>
+    <string name="rt_vol_avg">Celda prom.</string>
+    <string name="rt_temperatures">Temperaturas</string>
+    <string name="rt_cells">Voltaje por celda</string>
+    <string name="rt_charging">Cargando</string>
+    <string name="rt_discharging">Descargando</string>
+
+    <!-- Protections -->
+    <string name="prot_cell_over_voltage">Sobrevoltaje de celda</string>
+    <string name="prot_cell_under_voltage">Bajo voltaje de celda</string>
+    <string name="prot_pack_over_voltage">Sobrevoltaje del paquete</string>
+    <string name="prot_pack_under_voltage">Bajo voltaje del paquete</string>
+    <string name="prot_charge_over_temperature">Sobretemperatura en carga</string>
+    <string name="prot_charge_under_temperature">Baja temperatura en carga</string>
+    <string name="prot_discharge_over_temperature">Sobretemperatura en descarga</string>
+    <string name="prot_discharge_under_temperature">Baja temperatura en descarga</string>
+    <string name="prot_charge_over_current">Sobrecorriente en carga</string>
+    <string name="prot_discharge_over_current">Sobrecorriente en descarga</string>
+    <string name="prot_short_circuit">Cortocircuito</string>
+    <string name="prot_front_end_ic_error">Error del IC de monitoreo</string>
+    <string name="prot_mos_software_lock">MOS bloqueado por software</string>
+
+    <!-- Control -->
+    <string name="control_title">Control</string>
+    <string name="control_charge">Carga</string>
+    <string name="control_discharge">Descarga</string>
+    <string name="control_warning">Apagar la descarga corta la energía a tu equipo. Apagar la carga detiene el cargador.</string>
+    <string name="control_not_connected">Conecta una batería para controlarla.</string>
+
+    <!-- Parameters -->
+    <string name="params_title">Parámetros</string>
+    <string name="params_basic">Información básica</string>
+    <string name="params_bluetooth_name">Nombre Bluetooth</string>
+    <string name="params_address">Dirección</string>
+    <string name="params_model">Modelo de hardware</string>
+    <string name="params_software">Versión de software</string>
+    <string name="params_production_date">Fecha de producción</string>
+    <string name="params_capacity">Capacidad</string>
+    <string name="params_nominal">Capacidad nominal</string>
+    <string name="params_residual">Capacidad restante</string>
+    <string name="params_cells">Número de celdas</string>
+    <string name="params_sensors">Sensores de temperatura</string>
+    <string name="params_read_only">Los parámetros son de solo lectura en esta versión.</string>
+
+    <!-- History -->
+    <string name="history_title">Historial</string>
+    <string name="history_clear">Borrar curvas</string>
+    <string name="history_voltage">Voltaje de celdas (V)</string>
+    <string name="history_soc">Carga (%)</string>
+    <string name="history_temp">Temperatura (%1$s)</string>
+    <string name="history_power">Potencia (W)</string>
+    <string name="history_current">Corriente (A)</string>
+    <string name="history_avg">Prom.</string>
+    <string name="history_high">Máx.</string>
+    <string name="history_low">Mín.</string>
+    <string name="history_temp_max">Temp. máx.</string>
+    <string name="history_no_data">Sin datos todavía</string>
+    <string name="history_15m">15 min</string>
+    <string name="history_1h">1 h</string>
+    <string name="history_6h">6 h</string>
+    <string name="history_24h">24 h</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Ajustes</string>
+    <string name="settings_temp_unit">Unidad de temperatura</string>
+    <string name="settings_refresh">Frecuencia de actualización</string>
+    <string name="settings_seconds">%1$d s</string>
+    <string name="settings_disconnect">Desconectar</string>
+    <string name="settings_version">Versión %1$s</string>
+    <string name="settings_connected_to">Conectado a %1$s</string>
+    <string name="settings_demo_active">Modo demo activo</string>
+
+    <!-- Generic -->
+    <string name="unknown">—</string>
+</resources>
