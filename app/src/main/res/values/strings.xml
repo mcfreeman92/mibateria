@@ -28,10 +28,10 @@
 
     <!-- Dashboard -->
     <string name="rt_device_list">Dispositivos</string>
-    <string name="rt_soc">Carga</string>
-    <string name="rt_time_charge">Tiempo estimado de carga</string>
-    <string name="rt_time_discharge">Tiempo estimado de descarga</string>
+        <string name="rt_time_charge">Carga estimada</string>
+    <string name="rt_time_discharge">Descarga estimada</string>
     <string name="rt_time_idle">En reposo</string>
+    <string name="rt_time_estimated">Tiempo estimado</string>
     <string name="rt_waiting">Esperando datos de la batería…</string>
     <string name="rt_chg_mos">MOS carga</string>
     <string name="rt_dis_mos">MOS descarga</string>

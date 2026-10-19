@@ -4,12 +4,23 @@ import android.Manifest
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothManager
 import android.content.Context
+import android.content.res.Configuration
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.Icons
@@ -147,67 +158,93 @@ fun AppRoot(vm: BatteryViewModel) {
                 onDemo = { vm.startDemo(); showDevices = false },
             )
         } else {
+            val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
             Scaffold(
                 contentWindowInsets = WindowInsets(0),
                 bottomBar = {
-                    NavigationBar {
-                        Tab.entries.forEach { t ->
-                            NavigationBarItem(
-                                selected = tab == t.ordinal,
-                                onClick = { tab = t.ordinal },
-                                icon = { Icon(t.icon, contentDescription = null) },
-                                label = { Text(stringResource(t.label), maxLines = 1) },
-                            )
+                    if (!landscape) {
+                        NavigationBar {
+                            Tab.entries.forEach { t ->
+                                NavigationBarItem(
+                                    selected = tab == t.ordinal,
+                                    onClick = { tab = t.ordinal },
+                                    icon = { Icon(t.icon, contentDescription = null) },
+                                    label = { Text(stringResource(t.label), maxLines = 1) },
+                                )
+                            }
                         }
                     }
                 },
             ) { padding ->
-                val modifier = Modifier.padding(padding)
-                when (Tab.entries[tab]) {
-                    Tab.History -> HistoryScreen(history, unit, onClear = vm::clearHistory, modifier = modifier)
-                    Tab.Control -> ControlScreen(battery, onSetMos = vm::setMos, modifier = modifier)
-                    Tab.RealTime -> DashboardScreen(
-                        battery = battery,
-                        cells = cells,
-                        device = device,
-                        connected = connection == ConnectionState.Connected,
-                        unit = unit,
-                        onOpenDevices = { showDevices = true },
-                        modifier = modifier,
-                    )
-                    Tab.Parameters -> ParametersScreen(
-                        config = alertConfig,
-                        battery = battery,
-                        unit = unit,
-                        backgroundMonitoring = backgroundMonitoring,
-                        onMasterChange = { if (it) ensureNotifications(); vm.setAlertsEnabled(it) },
-                        onRuleChange = vm::setAlertRule,
-                        onEnableBackground = { ensureNotifications(); vm.setBackgroundMonitoring(true) },
-                        onTest = { ensureNotifications(); vm.sendTestNotification() },
-                        modifier = modifier,
-                    )
-                    Tab.Settings -> SettingsScreen(
-                        state = SettingsState(
-                            themeMode = themeMode,
-                            unit = unit,
-                            refreshSeconds = refresh,
-                            backgroundMonitoring = backgroundMonitoring,
-                            showPower = showPower,
-                            isDemo = isDemo,
-                            device = device,
+                val screen: @Composable (Modifier) -> Unit = { modifier ->
+                    when (Tab.entries[tab]) {
+                        Tab.History -> HistoryScreen(history, unit, onClear = vm::clearHistory, modifier = modifier)
+                        Tab.Control -> ControlScreen(battery, onSetMos = vm::setMos, modifier = modifier)
+                        Tab.RealTime -> DashboardScreen(
                             battery = battery,
-                            hardwareVersion = hardware,
-                        ),
-                        actions = SettingsActions(
-                            onThemeMode = vm::setThemeMode,
-                            onUnit = vm::setTemperatureUnit,
-                            onRefresh = vm::setRefreshSeconds,
-                            onBackgroundMonitoring = { if (it) ensureNotifications(); vm.setBackgroundMonitoring(it) },
-                            onShowPower = vm::setShowPowerInNotification,
-                            onDisconnect = vm::disconnect,
-                        ),
-                        modifier = modifier,
-                    )
+                            cells = cells,
+                            device = device,
+                            connected = connection == ConnectionState.Connected,
+                            unit = unit,
+                            onOpenDevices = { showDevices = true },
+                            modifier = modifier,
+                        )
+                        Tab.Parameters -> ParametersScreen(
+                            config = alertConfig,
+                            battery = battery,
+                            unit = unit,
+                            backgroundMonitoring = backgroundMonitoring,
+                            onMasterChange = { if (it) ensureNotifications(); vm.setAlertsEnabled(it) },
+                            onRuleChange = vm::setAlertRule,
+                            onEnableBackground = { ensureNotifications(); vm.setBackgroundMonitoring(true) },
+                            onTest = { ensureNotifications(); vm.sendTestNotification() },
+                            modifier = modifier,
+                        )
+                        Tab.Settings -> SettingsScreen(
+                            state = SettingsState(
+                                themeMode = themeMode,
+                                unit = unit,
+                                refreshSeconds = refresh,
+                                backgroundMonitoring = backgroundMonitoring,
+                                showPower = showPower,
+                                isDemo = isDemo,
+                                device = device,
+                                battery = battery,
+                                hardwareVersion = hardware,
+                            ),
+                            actions = SettingsActions(
+                                onThemeMode = vm::setThemeMode,
+                                onUnit = vm::setTemperatureUnit,
+                                onRefresh = vm::setRefreshSeconds,
+                                onBackgroundMonitoring = { if (it) ensureNotifications(); vm.setBackgroundMonitoring(it) },
+                                onShowPower = vm::setShowPowerInNotification,
+                                onDisconnect = vm::disconnect,
+                            ),
+                            modifier = modifier,
+                        )
+                    }
+                }
+                if (landscape) {
+                    // The blue background shows behind the status bar; the rail replaces the bottom bar so
+                    // the short landscape screen keeps all of its height for content.
+                    Row(Modifier.padding(padding).fillMaxSize().background(MaterialTheme.colorScheme.primary).statusBarsPadding()) {
+                        NavigationRail {
+                            Column(Modifier.verticalScroll(rememberScrollState())) {
+                                Tab.entries.forEach { t ->
+                                    NavigationRailItem(
+                                        selected = tab == t.ordinal,
+                                        onClick = { tab = t.ordinal },
+                                        icon = { Icon(t.icon, contentDescription = stringResource(t.label)) },
+                                        label = { Text(stringResource(t.label), maxLines = 1) },
+                                        alwaysShowLabel = false,
+                                    )
+                                }
+                            }
+                        }
+                        Box(Modifier.weight(1f).fillMaxSize()) { screen(Modifier) }
+                    }
+                } else {
+                    screen(Modifier.padding(padding))
                 }
             }
         }

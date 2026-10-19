@@ -9,7 +9,7 @@ potencia y corriente**.
 
 | Pestaña | Qué muestra |
 |---|---|
-| **Tiempo real** | Gauge de carga (%), tiempo estimado de carga/descarga, estado de MOS / balanceo / protección, voltaje, corriente, potencia, energía restante (Wh), capacidad (Ah), ciclos, celda máx/mín/diferencia/promedio, temperaturas y voltaje de cada celda |
+| **Tiempo real** | Gauge animado de carga (%) con el estado y el tiempo estimado de carga/descarga centrados dentro; estado de MOS / balanceo / protección; voltaje, corriente, potencia, energía restante (Wh), capacidad (Ah), ciclos, celda máx/mín/diferencia/promedio, temperaturas y voltaje de cada celda. En horizontal: la carga a la izquierda y todo el detalle a la derecha, con la navegación en una barra lateral |
 | **Historial** | Curvas de voltaje de celdas, carga %, temperatura y potencia (con la corriente en el eje derecho); ventanas de 15 min a 24 h |
 | **Control** | Interruptores de MOS de carga y descarga (piden confirmación al apagar) |
 | **Parámetros** | Límites de alerta: voltaje mín/máx, corriente y potencia máx de carga y de descarga, temperatura mín/máx y carga mínima. Cada límite se activa por separado |
