@@ -12,7 +12,7 @@ potencia y corriente**.
 | **Tiempo real** | Gauge animado de carga (%) con el estado y el tiempo estimado de carga/descarga centrados dentro; estado de MOS / balanceo / protección; voltaje, corriente, potencia, energía restante (Wh), capacidad (Ah), ciclos, celda máx/mín/diferencia/promedio, temperaturas y voltaje de cada celda. En horizontal: la carga a la izquierda y todo el detalle a la derecha, con la navegación en una barra lateral |
 | **Historial** | Curvas de voltaje de celdas, carga %, temperatura y potencia (con la corriente en el eje derecho); ventanas de 15 min a 24 h |
 | **Control** | Interruptores de MOS de carga y descarga (piden confirmación al apagar) |
-| **Parámetros** | Límites de alerta: voltaje mín/máx, corriente y potencia máx de carga y de descarga, temperatura mín/máx y carga mínima. Cada límite se activa por separado |
+| **Parámetros** | Límites de alerta: voltaje mín/máx, corriente y potencia máx de carga y de descarga, temperatura mín/máx y carga mínima. Cada límite se activa por separado y su campo lleva una barra segmentada que muestra en vivo el nivel de esa lectura (verde a rojo hacia el límite; invertida en los mínimos) |
 | **Ajustes** | Tres pestañas: **General** (tema claro/oscuro/sistema, °C/°F, frecuencia de actualización), **Notificaciones** (barra de notificación, mostrar potencia, restricciones de batería) y **Dispositivo** (información de solo lectura y desconectar) |
 
 Hay un **modo demo** (botón al pie de la lista de dispositivos) que simula una batería de 8S 100 Ah
@@ -29,6 +29,13 @@ para probar la interfaz sin estar cerca de la batería.
   a la normalidad (con un margen del 2 % para que no parpadee). Con la app cerrada solo funcionan si la
   barra de notificación está activa.
 - Android 13+ pide permiso de notificaciones al activar cualquiera de las dos.
+
+### Barra de nivel en cada límite
+
+La escala de cada barra es: voltaje de 2.5 a 3.65 V por celda × número de celdas (LiFePO4); temperatura
+de −10 a 60 °C; corriente y potencia de 0 al límite + 25 %; carga de 0 a 100 %. La zona roja empieza en
+el límite que escribiste, y pulsa mientras la lectura lo excede. Si la regla está apagada o no hay
+conexión, la barra queda gris y vacía. La lógica está en `alerts/AlertMeter.kt` (con pruebas).
 
 ## Cómo se calcula lo que no viene directo del BMS
 

@@ -192,6 +192,7 @@ fun AppRoot(vm: BatteryViewModel) {
                         Tab.Parameters -> ParametersScreen(
                             config = alertConfig,
                             battery = battery,
+                            connected = connection == ConnectionState.Connected,
                             unit = unit,
                             backgroundMonitoring = backgroundMonitoring,
                             onMasterChange = { if (it) ensureNotifications(); vm.setAlertsEnabled(it) },

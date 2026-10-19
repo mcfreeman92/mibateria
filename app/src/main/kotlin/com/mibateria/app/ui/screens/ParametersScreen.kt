@@ -9,13 +9,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,16 +24,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.mibateria.app.R
 import com.mibateria.app.alerts.AlertConfig
 import com.mibateria.app.alerts.AlertGroup
 import com.mibateria.app.alerts.AlertKind
+import com.mibateria.app.alerts.AlertMeter
 import com.mibateria.app.alerts.AlertRule
 import com.mibateria.app.alerts.AlertUnit
 import com.mibateria.app.data.TemperatureUnit
+import com.mibateria.app.ui.components.AlertValueField
 import com.mibateria.app.ui.components.AppHeader
+import com.mibateria.app.ui.components.MeterState
 import com.mibateria.app.ui.components.SectionHeader
 import com.mibateria.protocol.BatteryInfo
 
@@ -44,6 +45,7 @@ import com.mibateria.protocol.BatteryInfo
 fun ParametersScreen(
     config: AlertConfig,
     battery: BatteryInfo?,
+    connected: Boolean,
     unit: TemperatureUnit,
     backgroundMonitoring: Boolean,
     onMasterChange: (Boolean) -> Unit,
@@ -53,7 +55,7 @@ fun ParametersScreen(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
-        AppHeader(stringResource(R.string.params_title))
+        AppHeader(stringResource(R.string.params_title), titlePadding = 16.dp)
         Column(Modifier.verticalScroll(rememberScrollState())) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -81,7 +83,9 @@ fun ParametersScreen(
                         kind = kind,
                         rule = config.rule(kind),
                         unit = unit,
-                        current = battery?.let(kind::measure),
+                        battery = battery,
+                        live = connected,
+                        masterEnabled = config.masterEnabled,
                         conflict = hasConflict(kind, config),
                         enabledAll = config.masterEnabled,
                         onChange = { onRuleChange(kind, it) },
@@ -112,7 +116,9 @@ private fun AlertRow(
     kind: AlertKind,
     rule: AlertRule,
     unit: TemperatureUnit,
-    current: Double?,
+    battery: BatteryInfo?,
+    live: Boolean,
+    masterEnabled: Boolean,
     conflict: Boolean,
     enabledAll: Boolean,
     onChange: (AlertRule) -> Unit,
@@ -124,11 +130,21 @@ private fun AlertRow(
     val parsed = text.replace(',', '.').toDoubleOrNull()
     val outOfRange = parsed == null || fromDisplay(parsed) !in kind.validRange
 
-    Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp), verticalAlignment = Alignment.Top) {
-        Switch(checked = rule.enabled, onCheckedChange = { onChange(rule.copy(enabled = it)) }, Modifier.padding(top = 8.dp, end = 12.dp), enabled = enabledAll)
-        Column(Modifier.weight(1f).padding(top = 6.dp)) {
-            Text(stringResource(alertLabelRes(kind)), style = MaterialTheme.typography.bodyLarge)
-            current?.let {
+    val reading = battery?.let { AlertMeter.reading(kind, it) }
+    val scale = AlertMeter.scale(kind, rule.value, battery?.cellCount ?: AlertMeter.DEFAULT_CELL_COUNT)
+    val meter = MeterState(
+        kind = kind,
+        fill = if (live && reading != null) scale.fraction(reading) else null,
+        limitFraction = scale.fraction(rule.value),
+        alarming = live && masterEnabled && battery != null && AlertMeter.isAlarming(kind, battery, rule),
+        active = rule.enabled && enabledAll,
+    )
+
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.Top) {
+        Switch(checked = rule.enabled, onCheckedChange = { onChange(rule.copy(enabled = it)) }, Modifier.padding(top = 8.dp, end = 8.dp), enabled = enabledAll)
+        Column(Modifier.weight(1f).padding(top = 6.dp, end = 8.dp)) {
+            Text(stringResource(alertLabelRes(kind)), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+            reading?.let {
                 Text(
                     stringResource(R.string.alert_current_value, kind.unit.format(it, unit)),
                     style = MaterialTheme.typography.bodySmall,
@@ -139,27 +155,28 @@ private fun AlertRow(
                 Text(stringResource(R.string.alert_charge_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        OutlinedTextField(
-            value = text,
-            onValueChange = {
+        AlertValueField(
+            text = text,
+            onTextChange = {
                 text = it
                 val v = it.replace(',', '.').toDoubleOrNull()
                 if (v != null && fromDisplay(v) in kind.validRange) onChange(rule.copy(value = fromDisplay(v)))
             },
-            modifier = Modifier.width(128.dp),
-            singleLine = true,
+            suffix = kind.unit.symbol(unit),
             enabled = enabledAll && rule.enabled,
             isError = rule.enabled && (outOfRange || conflict),
-            suffix = { Text(kind.unit.symbol(unit)) },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            meter = meter,
+            modifier = Modifier.width(FIELD_WIDTH),
             supportingText = when {
                 !rule.enabled -> null
-                outOfRange -> ({ Text(stringResource(R.string.alert_invalid_value)) })
-                conflict -> ({ Text(stringResource(R.string.alert_min_above_max)) })
+                outOfRange -> stringResource(R.string.alert_invalid_value)
+                conflict -> stringResource(R.string.alert_min_above_max)
                 else -> null
             },
         )
     }
 }
+
+private val FIELD_WIDTH = 144.dp
 
 private fun formatField(v: Double): String = if (v % 1.0 == 0.0) "%.0f".format(v) else "%.1f".format(v)

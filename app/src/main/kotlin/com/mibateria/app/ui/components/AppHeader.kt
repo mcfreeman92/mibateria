@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /** Blue top bar shared by every screen. [start] / [end] are optional slots for buttons. */
@@ -23,6 +24,7 @@ fun AppHeader(
     title: String,
     modifier: Modifier = Modifier,
     titleStyle: TextStyle = MaterialTheme.typography.titleLarge,
+    titlePadding: Dp = 96.dp,
     start: @Composable () -> Unit = {},
     end: @Composable () -> Unit = {},
 ) {
@@ -41,7 +43,7 @@ fun AppHeader(
             color = MaterialTheme.colorScheme.onPrimary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = 96.dp),
+            modifier = Modifier.padding(horizontal = titlePadding),
         )
         Row(Modifier.align(Alignment.CenterStart)) { start() }
         Row(Modifier.align(Alignment.CenterEnd)) { end() }
