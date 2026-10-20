@@ -6,11 +6,13 @@ import androidx.core.content.ContextCompat
 import com.mibateria.app.alerts.AlertEngine
 import com.mibateria.app.alerts.AlertEvent
 import com.mibateria.app.ble.BmsClient
+import com.mibateria.app.ble.CalibrationState
 import com.mibateria.app.ble.ConnectionState
 import com.mibateria.app.ble.ScannedDevice
 import com.mibateria.app.notify.MonitorService
 import com.mibateria.app.notify.StatusSnapshot
 import com.mibateria.protocol.BatteryInfo
+import com.mibateria.protocol.CalibrationOp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -20,6 +22,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
@@ -54,6 +57,9 @@ class BatteryHub(private val app: MiBateriaApp) {
     val status: StateFlow<StatusSnapshot> = combine(battery, connection, device, app.settings.showPowerInNotification) { info, conn, dev, showPower ->
         StatusSnapshot.of(info, conn == ConnectionState.Connected, dev?.name, showPower)
     }.state(StatusSnapshot())
+
+    private val _calibration = MutableStateFlow<CalibrationState>(CalibrationState.Idle)
+    val calibration: StateFlow<CalibrationState> = _calibration.asStateFlow()
 
     private var started = false
 
@@ -156,6 +162,17 @@ class BatteryHub(private val app: MiBateriaApp) {
     }
 
     fun setMos(chargeEnabled: Boolean, dischargeEnabled: Boolean) = active.value.setMos(chargeEnabled, dischargeEnabled)
+
+    /** Runs in the hub's scope so rotating the screen or leaving the tab cannot interrupt a calibration. */
+    fun calibrate(op: CalibrationOp) {
+        if (_calibration.value is CalibrationState.Running) return
+        _calibration.value = CalibrationState.Running(op)
+        scope.launch { _calibration.value = CalibrationState.Finished(active.value.calibrate(op)) }
+    }
+
+    fun dismissCalibration() {
+        if (_calibration.value is CalibrationState.Finished) _calibration.value = CalibrationState.Idle
+    }
 
     private fun <T> Flow<T>.state(initial: T): StateFlow<T> = stateIn(scope, SharingStarted.Eagerly, initial)
 

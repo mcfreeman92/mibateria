@@ -104,6 +104,7 @@ fun AppRoot(vm: BatteryViewModel) {
     val backgroundMonitoring by vm.backgroundMonitoring.collectAsStateWithLifecycle()
     val showPower by vm.showPowerInNotification.collectAsStateWithLifecycle()
     val alertConfig by vm.alertConfig.collectAsStateWithLifecycle()
+    val calibration by vm.calibration.collectAsStateWithLifecycle()
 
     var permissionsGranted by remember { mutableStateOf(hasPermissions(context)) }
     var btEnabled by remember { mutableStateOf(bluetoothEnabled(context)) }
@@ -179,7 +180,15 @@ fun AppRoot(vm: BatteryViewModel) {
                 val screen: @Composable (Modifier) -> Unit = { modifier ->
                     when (Tab.entries[tab]) {
                         Tab.History -> HistoryScreen(history, unit, onClear = vm::clearHistory, modifier = modifier)
-                        Tab.Control -> ControlScreen(battery, onSetMos = vm::setMos, modifier = modifier)
+                        Tab.Control -> ControlScreen(
+                            battery = battery,
+                            cells = cells,
+                            calibration = calibration,
+                            onSetMos = vm::setMos,
+                            onCalibrate = vm::calibrate,
+                            onDismissCalibration = vm::dismissCalibration,
+                            modifier = modifier,
+                        )
                         Tab.RealTime -> DashboardScreen(
                             battery = battery,
                             cells = cells,

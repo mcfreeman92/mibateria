@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import com.mibateria.app.R
 import com.mibateria.app.alerts.AlertGroup
 import com.mibateria.app.alerts.AlertKind
+import com.mibateria.protocol.CalibrationFailure
 import com.mibateria.protocol.Protection
 
 @StringRes
@@ -56,4 +57,19 @@ fun alertGroupRes(group: AlertGroup): Int = when (group) {
     AlertGroup.Power -> R.string.alerts_group_power
     AlertGroup.Temperature -> R.string.alerts_group_temperature
     AlertGroup.Charge -> R.string.alerts_group_charge
+}
+
+@StringRes
+fun calibrationFailureRes(failure: CalibrationFailure): Int = when (failure) {
+    CalibrationFailure.NotConnected -> R.string.cal_fail_not_connected
+    CalibrationFailure.NoData -> R.string.cal_fail_no_data
+    CalibrationFailure.InvalidValue -> R.string.cal_fail_invalid
+    CalibrationFailure.NeedsIdle -> R.string.cal_fail_needs_idle
+    CalibrationFailure.NeedsCharging -> R.string.cal_fail_needs_charging
+    CalibrationFailure.NeedsDischarging -> R.string.cal_fail_needs_discharging
+    CalibrationFailure.ValueTooFarFromReading -> R.string.cal_fail_too_far
+    CalibrationFailure.FactoryModeRejected -> R.string.cal_fail_factory
+    CalibrationFailure.WriteRejected -> R.string.cal_fail_write
+    CalibrationFailure.SaveFailed -> R.string.cal_fail_save
+    CalibrationFailure.Timeout -> R.string.cal_fail_timeout
 }

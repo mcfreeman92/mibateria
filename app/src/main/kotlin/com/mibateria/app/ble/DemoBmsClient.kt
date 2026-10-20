@@ -1,6 +1,9 @@
 package com.mibateria.app.ble
 
 import com.mibateria.protocol.BatteryInfo
+import com.mibateria.protocol.CalibrationOp
+import com.mibateria.protocol.CalibrationResult
+import com.mibateria.protocol.CalibrationRules
 import com.mibateria.protocol.ProductionDate
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -74,6 +77,18 @@ class DemoBmsClient : BmsClient {
         chargeOn = chargeEnabled
         dischargeOn = dischargeEnabled
         publish()
+    }
+
+    override suspend fun calibrate(op: CalibrationOp): CalibrationResult {
+        val info = _battery.value ?: return CalibrationResult.Failed(com.mibateria.protocol.CalibrationFailure.NoData)
+        CalibrationRules.precheck(op, info, _cells.value)?.let { return CalibrationResult.Failed(it) }
+        delay(1_500L) // pretend to talk to the BMS
+        return when (op) {
+            CalibrationOp.IdleCurrent -> CalibrationResult.Applied(op, 0.0, 0.0, true)
+            is CalibrationOp.ChargeCurrent -> CalibrationResult.Applied(op, op.amps, op.amps, true)
+            is CalibrationOp.DischargeCurrent -> CalibrationResult.Applied(op, op.amps, op.amps, true)
+            is CalibrationOp.CellVoltage -> CalibrationResult.Applied(op, op.millivolts.toDouble(), op.millivolts.toDouble(), true)
+        }
     }
 
     override fun setPollIntervalMs(intervalMs: Long) {

@@ -7,6 +7,7 @@ import com.mibateria.app.alerts.AlertRule
 import com.mibateria.app.ble.ScannedDevice
 import com.mibateria.app.data.TemperatureUnit
 import com.mibateria.app.data.ThemeMode
+import com.mibateria.protocol.CalibrationOp
 
 /** Thin adapter between the screens and the process-wide [com.mibateria.app.BatteryHub] and stores. */
 class BatteryViewModel(private val app: MiBateriaApp) : ViewModel() {
@@ -22,6 +23,7 @@ class BatteryViewModel(private val app: MiBateriaApp) : ViewModel() {
     val hardwareVersion = hub.hardwareVersion
     val errors = hub.errors
     val history = app.history.samples
+    val calibration = hub.calibration
 
     val temperatureUnit = app.settings.temperatureUnit
     val themeMode = app.settings.themeMode
@@ -40,6 +42,8 @@ class BatteryViewModel(private val app: MiBateriaApp) : ViewModel() {
     fun disconnect() = hub.disconnect()
     fun setMos(chargeEnabled: Boolean, dischargeEnabled: Boolean) = hub.setMos(chargeEnabled, dischargeEnabled)
     fun clearHistory() = app.history.clear()
+    fun calibrate(op: CalibrationOp) = hub.calibrate(op)
+    fun dismissCalibration() = hub.dismissCalibration()
 
     fun setTemperatureUnit(unit: TemperatureUnit) = app.settings.setTemperatureUnit(unit)
     fun setThemeMode(mode: ThemeMode) = app.settings.setThemeMode(mode)

@@ -3,10 +3,10 @@
     <string name="app_name">Mi Batería</string>
 
     <!-- Navigation -->
-    <string name="nav_history">Historial</string>
+    <string name="nav_history">Parámetros</string>
     <string name="nav_control">Control</string>
     <string name="nav_realtime">Tiempo real</string>
-    <string name="nav_parameters">Parámetros</string>
+    <string name="nav_parameters">Alertas</string>
     <string name="nav_settings">Ajustes</string>
 
     <!-- Device list -->
@@ -77,7 +77,7 @@
     <string name="control_not_connected">Conecta una batería para controlarla.</string>
 
     <!-- Parameters -->
-    <string name="params_title">Parámetros de alerta</string>
+    <string name="params_title">Alertas</string>
     <string name="params_basic">Información básica</string>
     <string name="params_bluetooth_name">Nombre Bluetooth</string>
     <string name="params_address">Dirección</string>
@@ -92,7 +92,7 @@
     <string name="params_read_only">Información de solo lectura.</string>
 
     <!-- History -->
-    <string name="history_title">Historial</string>
+    <string name="history_title">Parámetros</string>
     <string name="history_clear">Borrar curvas</string>
     <string name="history_voltage">Voltaje de celdas (V)</string>
     <string name="history_soc">Carga (%)</string>
@@ -185,4 +185,46 @@
     <string name="notif_time_empty">Autonomía %1$s</string>
     <string name="notif_time_full">Carga completa en %1$s</string>
     <string name="notif_action_disconnect">Desconectar</string>
+
+    <!-- Control: functions and calibration -->
+    <string name="control_functions">Funciones</string>
+    <string name="fn_autobalance">AutoBalance</string>
+    <string name="fn_current_cal">Calibración de corriente</string>
+    <string name="fn_voltage_cal">Calibración de voltaje</string>
+    <string name="fn_clear_warning">Borrar advertencias</string>
+    <string name="fn_reset_capacity">Reiniciar capacidad</string>
+    <string name="fn_unavailable_title">Todavía no disponible</string>
+    <string name="fn_unavailable_text">No he podido confirmar el comando exacto que usa la app original para «%1$s», y escribir uno equivocado podría alterar la configuración de la batería.</string>
+    <string name="cal_footnote">La calibración es una función nueva y aún no está validada con una batería real. Tras aplicarla, la app compara la lectura con el valor que indicaste.</string>
+    <string name="cal_warning">Calibrar modifica la configuración de la batería. Usa un instrumento fiable y no cierres la app mientras se aplica. Al guardar también se reinician los contadores de eventos de protección.</string>
+    <string name="cal_current_idle_text">No circula corriente, así que se calibrará el cero (offset). Desconecta el cargador y los consumos antes de continuar.</string>
+    <string name="cal_current_charge_text">La batería indica que está cargando a %1$s. Escribe la corriente de carga que mide tu pinza amperimétrica.</string>
+    <string name="cal_current_discharge_text">La batería indica que está descargando a %1$s. Escribe la corriente de descarga que mide tu pinza amperimétrica.</string>
+    <string name="cal_measured_current">Corriente medida (A)</string>
+    <string name="cal_apply">Calibrar</string>
+    <string name="cal_set">Fijar</string>
+    <string name="cal_ok">Aceptar</string>
+    <string name="cal_voltage_hint">Mide cada celda con un multímetro y escribe el valor en mV.</string>
+    <string name="cal_cell_label">Celda %1$d</string>
+    <string name="cal_cell_confirm_title">Calibrar celda %1$d</string>
+    <string name="cal_cell_confirm_text">Se fijará la celda %1$d en %2$d mV (ahora lee %3$d mV). Verifica el valor con un multímetro.</string>
+    <string name="cal_running_title">Calibrando…</string>
+    <string name="cal_running_text">No cierres la app ni apagues la batería.</string>
+    <string name="cal_done_title">Calibración aplicada</string>
+    <string name="cal_done_text">La batería ahora lee %1$s (indicaste %2$s).</string>
+    <string name="cal_mismatch_title">Calibración con diferencias</string>
+    <string name="cal_mismatch_text">Se guardó, pero la batería lee %1$s en vez de %2$s. Repite la calibración o compruébalo con la app original.</string>
+    <string name="cal_nodata_text">Se guardó, pero no se pudo leer el valor para comprobarlo.</string>
+    <string name="cal_failed_title">No se calibró</string>
+    <string name="cal_fail_not_connected">No hay conexión con la batería.</string>
+    <string name="cal_fail_no_data">Todavía no hay lecturas de la batería. Espera un momento e inténtalo de nuevo.</string>
+    <string name="cal_fail_invalid">El valor no es válido.</string>
+    <string name="cal_fail_needs_idle">Hay corriente circulando. Desconecta el cargador y los consumos para calibrar el cero.</string>
+    <string name="cal_fail_needs_charging">La batería no está cargando; esta calibración necesita corriente de carga.</string>
+    <string name="cal_fail_needs_discharging">La batería no está descargando; esta calibración necesita un consumo.</string>
+    <string name="cal_fail_too_far">El valor está muy lejos de la lectura actual. Revísalo (¿un cero de más o de menos?).</string>
+    <string name="cal_fail_factory">La batería no aceptó el modo de calibración (puede tener contraseña o no ser compatible). No se cambió nada.</string>
+    <string name="cal_fail_write">La batería rechazó el valor. Se salió del modo de calibración sin guardar.</string>
+    <string name="cal_fail_save">No se pudo confirmar el guardado. Revisa la lectura antes de volver a intentarlo.</string>
+    <string name="cal_fail_timeout">La batería no respondió a tiempo.</string>
 </resources>

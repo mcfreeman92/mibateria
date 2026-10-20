@@ -18,10 +18,15 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import com.mibateria.protocol.BatteryInfo
+import com.mibateria.protocol.CalibrationFailure
+import com.mibateria.protocol.CalibrationOp
+import com.mibateria.protocol.CalibrationResult
+import com.mibateria.protocol.CalibrationRules
 import com.mibateria.protocol.JbdFrame
 import com.mibateria.protocol.JbdFrameAssembler
 import com.mibateria.protocol.JbdParser
 import com.mibateria.protocol.JbdProtocol
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -37,8 +42,13 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Bluetooth LE client for JBD / Xiaoxiang BMS boards.
@@ -89,6 +99,13 @@ class BleBmsClient(private val context: Context) : BmsClient {
     @Volatile var keepReconnecting = false
 
     private val assembler = JbdFrameAssembler()
+
+    /** Replies a coroutine is waiting for, keyed by the command / register they answer. */
+    private val waiters = ConcurrentHashMap<Int, CompletableDeferred<JbdFrame>>()
+    private val calibrationLock = Mutex()
+
+    /** While true the periodic reads are skipped so they cannot interleave with a factory-mode sequence. */
+    @Volatile private var pollPaused = false
     private val writeQueue = Channel<ByteArray>(Channel.UNLIMITED)
     private val writeDone = Channel<Unit>(Channel.CONFLATED)
 
@@ -307,6 +324,7 @@ class BleBmsClient(private val context: Context) : BmsClient {
     }
 
     private fun onFrame(frame: JbdFrame) {
+        waiters.remove(frame.command)?.complete(frame)
         when (frame.command) {
             JbdProtocol.CMD_BASIC_INFO -> if (frame.isOk) JbdParser.parseBasicInfo(frame.data)?.let { _battery.value = it }
             JbdProtocol.CMD_CELL_VOLTAGES -> if (frame.isOk) JbdParser.parseCellVoltages(frame.data)?.let { _cells.value = it }
@@ -363,8 +381,10 @@ class BleBmsClient(private val context: Context) : BmsClient {
         pollJob = scope.launch {
             enqueue(JbdProtocol.readRequest(JbdProtocol.CMD_HARDWARE_VERSION))
             while (isActive) {
-                enqueue(JbdProtocol.readRequest(JbdProtocol.CMD_BASIC_INFO))
-                enqueue(JbdProtocol.readRequest(JbdProtocol.CMD_CELL_VOLTAGES))
+                if (!pollPaused) {
+                    enqueue(JbdProtocol.readRequest(JbdProtocol.CMD_BASIC_INFO))
+                    enqueue(JbdProtocol.readRequest(JbdProtocol.CMD_CELL_VOLTAGES))
+                }
                 delay(pollIntervalMs)
             }
         }
@@ -373,6 +393,63 @@ class BleBmsClient(private val context: Context) : BmsClient {
     override fun setMos(chargeEnabled: Boolean, dischargeEnabled: Boolean) {
         if (_connection.value != ConnectionState.Connected) return
         enqueue(JbdProtocol.mosControl(chargeEnabled, dischargeEnabled))
+    }
+
+    /** Sends [frame] and waits for the reply to [command]; null if none arrives in [timeoutMs]. */
+    private suspend fun transact(frame: ByteArray, command: Int, timeoutMs: Long = REPLY_TIMEOUT_MS): JbdFrame? {
+        val reply = CompletableDeferred<JbdFrame>()
+        waiters[command] = reply
+        enqueue(frame)
+        return try {
+            withTimeoutOrNull(timeoutMs) { reply.await() }
+        } finally {
+            waiters.remove(command, reply)
+        }
+    }
+
+    private suspend fun readNow(): Pair<BatteryInfo, List<Double>>? {
+        val info = transact(JbdProtocol.readRequest(JbdProtocol.CMD_BASIC_INFO), JbdProtocol.CMD_BASIC_INFO)
+            ?.takeIf { it.isOk }?.let { JbdParser.parseBasicInfo(it.data) } ?: return null
+        val cells = transact(JbdProtocol.readRequest(JbdProtocol.CMD_CELL_VOLTAGES), JbdProtocol.CMD_CELL_VOLTAGES)
+            ?.takeIf { it.isOk }?.let { JbdParser.parseCellVoltages(it.data) } ?: emptyList()
+        _battery.value = info
+        _cells.value = cells
+        return info to cells
+    }
+
+    override suspend fun calibrate(op: CalibrationOp): CalibrationResult = calibrationLock.withLock {
+        if (_connection.value != ConnectionState.Connected) return CalibrationResult.Failed(CalibrationFailure.NotConnected)
+        pollPaused = true
+        var inFactoryMode = false
+        try {
+            // Judge safety on a fresh reading, not on the last periodic one.
+            val (info, cells) = readNow() ?: return CalibrationResult.Failed(CalibrationFailure.NoData)
+            CalibrationRules.precheck(op, info, cells)?.let { return CalibrationResult.Failed(it) }
+
+            val enter = transact(JbdProtocol.enterFactoryMode(), JbdProtocol.REG_ENTER_FACTORY_MODE)
+                ?: return CalibrationResult.Failed(CalibrationFailure.Timeout)
+            if (!enter.isOk) return CalibrationResult.Failed(CalibrationFailure.FactoryModeRejected)
+            inFactoryMode = true
+
+            val write = transact(op.frame(), op.register) ?: return CalibrationResult.Failed(CalibrationFailure.Timeout)
+            if (!write.isOk) return CalibrationResult.Failed(CalibrationFailure.WriteRejected)
+
+            val save = transact(JbdProtocol.exitFactoryMode(save = true), JbdProtocol.REG_EXIT_FACTORY_MODE)
+            if (save?.isOk != true) return CalibrationResult.Failed(CalibrationFailure.SaveFailed)
+            inFactoryMode = false
+
+            delay(SETTLE_MS)
+            val (after, cellsAfter) = readNow() ?: return CalibrationResult.Failed(CalibrationFailure.Timeout)
+            CalibrationRules.verify(op, after, cellsAfter)
+        } finally {
+            if (inFactoryMode) {
+                // Something went wrong half way: leave factory mode without saving whatever was pending.
+                withContext(NonCancellable) {
+                    transact(JbdProtocol.exitFactoryMode(save = false), JbdProtocol.REG_EXIT_FACTORY_MODE, 1_500L)
+                }
+            }
+            pollPaused = false
+        }
     }
 
     override fun setPollIntervalMs(intervalMs: Long) {
@@ -391,6 +468,8 @@ class BleBmsClient(private val context: Context) : BmsClient {
 
         const val SCAN_TIMEOUT_MS = 15_000L
         const val WRITE_TIMEOUT_MS = 1_000L
+        const val REPLY_TIMEOUT_MS = 2_500L
+        const val SETTLE_MS = 800L
         const val REQUESTED_MTU = 247
         const val MAX_RECONNECTS = 5
         const val RECONNECT_DELAY_MS = 3_000L

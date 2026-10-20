@@ -22,6 +22,15 @@ object JbdProtocol {
     const val CMD_HARDWARE_VERSION = 0x05
     const val CMD_MOS_CONTROL = 0xE1
 
+    // Factory mode and calibration registers (community register map of the JBD protocol).
+    const val REG_ENTER_FACTORY_MODE = 0x00
+    const val REG_EXIT_FACTORY_MODE = 0x01
+    const val REG_CALIBRATE_IDLE_CURRENT = 0xAD
+    const val REG_CALIBRATE_CHARGE_CURRENT = 0xAE
+    const val REG_CALIBRATE_DISCHARGE_CURRENT = 0xAF
+    const val REG_CALIBRATE_CELL_VOLTAGE_FIRST = 0xB0
+    const val MAX_CALIBRATED_CELLS = 32
+
     fun readRequest(command: Int): ByteArray {
         val chk = checksum(intArrayOf(command, 0))
         return bytesOf(START, READ, command, 0, chk shr 8, chk, END)
@@ -42,6 +51,19 @@ object JbdProtocol {
         if (!chargeEnabled) mask = mask or 0x01
         if (!dischargeEnabled) mask = mask or 0x02
         return writeRequest(CMD_MOS_CONTROL, bytesOf(0x00, mask))
+    }
+
+    /** Unlocks the configuration registers. Must be followed by [exitFactoryMode]. */
+    fun enterFactoryMode(): ByteArray = writeRequest(REG_ENTER_FACTORY_MODE, bytesOf(0x56, 0x78))
+
+    /** Leaves factory mode; [save] persists the changes to EEPROM (and resets the error counters). */
+    fun exitFactoryMode(save: Boolean): ByteArray =
+        writeRequest(REG_EXIT_FACTORY_MODE, if (save) bytesOf(0x28, 0x28) else bytesOf(0x00, 0x00))
+
+    /** Writes a 16-bit big-endian value to a configuration register. */
+    fun writeRegister(register: Int, value: Int): ByteArray {
+        require(value in 0..0xFFFF) { "value out of range: $value" }
+        return writeRequest(register, bytesOf(value shr 8, value))
     }
 
     internal fun checksum(values: IntArray): Int = (0x10000 - values.sum()) and 0xFFFF

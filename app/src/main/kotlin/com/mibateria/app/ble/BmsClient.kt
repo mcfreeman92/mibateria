@@ -1,6 +1,8 @@
 package com.mibateria.app.ble
 
 import com.mibateria.protocol.BatteryInfo
+import com.mibateria.protocol.CalibrationOp
+import com.mibateria.protocol.CalibrationResult
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -33,5 +35,11 @@ interface BmsClient {
     fun connect(device: ScannedDevice)
     fun disconnect()
     fun setMos(chargeEnabled: Boolean, dischargeEnabled: Boolean)
+
+    /**
+     * Runs a calibration: checks it is safe against a fresh reading, writes it inside factory mode, saves
+     * and reads the result back. It always tries to leave the BMS out of factory mode, even on failure.
+     */
+    suspend fun calibrate(op: CalibrationOp): CalibrationResult
     fun setPollIntervalMs(intervalMs: Long)
 }
