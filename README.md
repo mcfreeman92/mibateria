@@ -13,7 +13,7 @@ potencia y corriente**.
 | **Parámetros** | Curvas de voltaje de celdas, carga %, temperatura y potencia; la corriente se grafica solo junto a la carga (eje derecho); ventanas de 15 min a 24 h |
 | **Control** | Interruptores de MOS de carga y descarga (piden confirmación al apagar) y calibración de corriente y de voltaje por celda (ver abajo) |
 | **Alertas** | Límites de alerta: voltaje mín/máx, corriente y potencia máx de carga y de descarga, temperatura mín/máx y carga mínima. Cada límite se activa por separado y su campo lleva una barra segmentada que muestra en vivo el nivel de esa lectura (verde a rojo hacia el límite; invertida en los mínimos) |
-| **Ajustes** | Tres pestañas: **General** (tema claro/oscuro/sistema, °C/°F, frecuencia de actualización), **Notificaciones** (barra de notificación, mostrar potencia, restricciones de batería) y **Dispositivo** (información de solo lectura, desconectar y los créditos con la versión instalada) |
+| **Ajustes** | Tres pestañas, y se abre en la primera: **Dispositivo** (información de solo lectura y desconectar), **General** (tema claro/oscuro/sistema, °C/°F, frecuencia de actualización, y al final la versión instalada y los créditos) y **Notificaciones** (barra de notificación, mostrar potencia, restricciones de batería) |
 
 Hay un **modo demo** (botón al pie de la lista de dispositivos) que simula una batería de 8S 100 Ah
 para probar la interfaz sin estar cerca de la batería.

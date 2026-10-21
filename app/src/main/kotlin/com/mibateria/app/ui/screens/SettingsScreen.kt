@@ -68,9 +68,9 @@ data class SettingsActions(
     val onDisconnect: () -> Unit,
 )
 
-private val tabLabels = listOf(R.string.settings_tab_general, R.string.settings_tab_notifications, R.string.settings_tab_device)
+private val tabLabels = listOf(R.string.settings_tab_device, R.string.settings_tab_general, R.string.settings_tab_notifications)
 
-/** Settings split into three tabs: general look & behavior, notifications, and device info. */
+/** Settings split into three tabs: device info (shown first), general look & behavior, and notifications. */
 @Composable
 fun SettingsScreen(state: SettingsState, actions: SettingsActions, modifier: Modifier = Modifier) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
@@ -82,9 +82,9 @@ fun SettingsScreen(state: SettingsState, actions: SettingsActions, modifier: Mod
             }
         }
         when (tab) {
-            0 -> GeneralTab(state, actions)
-            1 -> NotificationsTab(state, actions)
-            else -> DeviceTab(state, actions)
+            0 -> DeviceTab(state, actions)
+            1 -> GeneralTab(state, actions)
+            else -> NotificationsTab(state, actions)
         }
     }
 }
@@ -116,6 +116,8 @@ private fun GeneralTab(state: SettingsState, actions: SettingsActions) {
                 )
             }
         }
+        HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
+        AboutFooter(Modifier.padding(vertical = 8.dp))
     }
 }
 
@@ -201,8 +203,6 @@ private fun DeviceTab(state: SettingsState, actions: SettingsActions) {
 
         Text(stringResource(R.string.params_read_only), Modifier.padding(horizontal = 20.dp, vertical = 12.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Button(onClick = actions.onDisconnect, Modifier.fillMaxWidth().padding(horizontal = 20.dp)) { Text(stringResource(R.string.settings_disconnect)) }
-        HorizontalDivider(Modifier.padding(top = 24.dp), color = MaterialTheme.colorScheme.surfaceVariant)
-        AboutFooter(Modifier.padding(vertical = 24.dp))
     }
 }
 
