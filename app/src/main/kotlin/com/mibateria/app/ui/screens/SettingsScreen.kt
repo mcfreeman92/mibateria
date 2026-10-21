@@ -6,10 +6,13 @@ import android.os.PowerManager
 import android.provider.Settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -68,9 +71,9 @@ data class SettingsActions(
     val onDisconnect: () -> Unit,
 )
 
-private val tabLabels = listOf(R.string.settings_tab_device, R.string.settings_tab_general, R.string.settings_tab_notifications)
+private val tabLabels = listOf(R.string.settings_tab_device, R.string.settings_tab_notifications, R.string.settings_tab_general)
 
-/** Settings split into three tabs: device info (shown first), general look & behavior, and notifications. */
+/** Settings split into three tabs: device info (shown first), notifications, and general look & behavior. */
 @Composable
 fun SettingsScreen(state: SettingsState, actions: SettingsActions, modifier: Modifier = Modifier) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
@@ -83,41 +86,48 @@ fun SettingsScreen(state: SettingsState, actions: SettingsActions, modifier: Mod
         }
         when (tab) {
             0 -> DeviceTab(state, actions)
-            1 -> GeneralTab(state, actions)
-            else -> NotificationsTab(state, actions)
+            1 -> NotificationsTab(state, actions)
+            else -> GeneralTab(state, actions)
         }
     }
 }
 
 @Composable
 private fun GeneralTab(state: SettingsState, actions: SettingsActions) {
-    Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
-        ChipGroup(stringResource(R.string.settings_theme)) {
-            ThemeMode.entries.forEach {
-                val label = when (it) {
-                    ThemeMode.System -> R.string.theme_system
-                    ThemeMode.Light -> R.string.theme_light
-                    ThemeMode.Dark -> R.string.theme_dark
+    // The credits sit at the very bottom of the view. On a short screen the column is taller than the
+    // viewport, so they simply follow the settings at the end of the scroll instead of overlapping them.
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        Column(Modifier.heightIn(min = maxHeight).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
+            Column(Modifier.padding(top = 20.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
+                ChipGroup(stringResource(R.string.settings_theme)) {
+                    ThemeMode.entries.forEach {
+                        val label = when (it) {
+                            ThemeMode.System -> R.string.theme_system
+                            ThemeMode.Light -> R.string.theme_light
+                            ThemeMode.Dark -> R.string.theme_dark
+                        }
+                        FilterChip(selected = state.themeMode == it, onClick = { actions.onThemeMode(it) }, label = { Text(stringResource(label)) })
+                    }
                 }
-                FilterChip(selected = state.themeMode == it, onClick = { actions.onThemeMode(it) }, label = { Text(stringResource(label)) })
+                ChipGroup(stringResource(R.string.settings_temp_unit)) {
+                    TemperatureUnit.entries.forEach {
+                        FilterChip(selected = state.unit == it, onClick = { actions.onUnit(it) }, label = { Text(it.symbol) })
+                    }
+                }
+                ChipGroup(stringResource(R.string.settings_refresh)) {
+                    listOf(1, 2, 5, 10).forEach {
+                        FilterChip(
+                            selected = state.refreshSeconds == it,
+                            onClick = { actions.onRefresh(it) },
+                            label = { Text(stringResource(R.string.settings_seconds, it)) },
+                        )
+                    }
+                }
             }
+            Spacer(Modifier.weight(1f).heightIn(min = 24.dp))
+            HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
+            AboutFooter(Modifier.padding(top = 20.dp, bottom = 20.dp))
         }
-        ChipGroup(stringResource(R.string.settings_temp_unit)) {
-            TemperatureUnit.entries.forEach {
-                FilterChip(selected = state.unit == it, onClick = { actions.onUnit(it) }, label = { Text(it.symbol) })
-            }
-        }
-        ChipGroup(stringResource(R.string.settings_refresh)) {
-            listOf(1, 2, 5, 10).forEach {
-                FilterChip(
-                    selected = state.refreshSeconds == it,
-                    onClick = { actions.onRefresh(it) },
-                    label = { Text(stringResource(R.string.settings_seconds, it)) },
-                )
-            }
-        }
-        HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
-        AboutFooter(Modifier.padding(vertical = 8.dp))
     }
 }
 
