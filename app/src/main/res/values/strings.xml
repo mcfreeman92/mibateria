@@ -227,4 +227,9 @@
     <string name="cal_fail_write">La batería rechazó el valor. Se salió del modo de calibración sin guardar.</string>
     <string name="cal_fail_save">No se pudo confirmar el guardado. Revisa la lectura antes de volver a intentarlo.</string>
     <string name="cal_fail_timeout">La batería no respondió a tiempo.</string>
+
+    <!-- About -->
+    <string name="about_developed_by">Desarrollado por WilSoftCenter</string>
+    <string name="about_copyright">© 2026 WilSoftCenter</string>
+    <string name="about_version_short">v%1$s</string>
 </resources>

@@ -40,6 +40,7 @@ import com.mibateria.app.R
 import com.mibateria.app.ble.ScannedDevice
 import com.mibateria.app.data.TemperatureUnit
 import com.mibateria.app.data.ThemeMode
+import com.mibateria.app.ui.components.AboutFooter
 import com.mibateria.app.ui.components.AppHeader
 import com.mibateria.app.ui.components.InfoRow
 import com.mibateria.app.ui.components.SectionHeader
@@ -200,17 +201,10 @@ private fun DeviceTab(state: SettingsState, actions: SettingsActions) {
 
         Text(stringResource(R.string.params_read_only), Modifier.padding(horizontal = 20.dp, vertical = 12.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Button(onClick = actions.onDisconnect, Modifier.fillMaxWidth().padding(horizontal = 20.dp)) { Text(stringResource(R.string.settings_disconnect)) }
-        Text(
-            stringResource(R.string.settings_version, versionName(LocalContext.current)),
-            Modifier.padding(20.dp),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        HorizontalDivider(Modifier.padding(top = 24.dp), color = MaterialTheme.colorScheme.surfaceVariant)
+        AboutFooter(Modifier.padding(vertical = 24.dp))
     }
 }
 
 private fun isIgnoringBatteryOptimizations(context: Context): Boolean =
     (context.getSystemService(Context.POWER_SERVICE) as? PowerManager)?.isIgnoringBatteryOptimizations(context.packageName) == true
-
-private fun versionName(context: Context): String =
-    runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: ""

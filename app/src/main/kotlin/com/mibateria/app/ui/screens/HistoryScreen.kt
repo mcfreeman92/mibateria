@@ -75,7 +75,7 @@ fun HistoryScreen(
                     ChartSeries(stringResource(R.string.history_high), BatteryColors.Warning, samples.map { it.timeMillis to it.cellHigh }),
                     ChartSeries(stringResource(R.string.history_low), blue, samples.map { it.timeMillis to it.cellLow }),
                 ),
-                rightTitle = currentTitle, rightSeries = listOf(current),
+                rightTitle = null, rightSeries = emptyList(),
                 endMillis = end, windowMillis = windowMillis, emptyText = empty,
             )
             HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
@@ -90,7 +90,7 @@ fun HistoryScreen(
             LineChart(
                 title = stringResource(R.string.history_temp, unit.symbol),
                 leftSeries = listOf(ChartSeries(stringResource(R.string.history_temp_max), blue, samples.map { it.timeMillis to unit.convert(it.maxTempC) })),
-                rightTitle = currentTitle, rightSeries = listOf(current),
+                rightTitle = null, rightSeries = emptyList(),
                 endMillis = end, windowMillis = windowMillis, emptyText = empty,
             )
             HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)

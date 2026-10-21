@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import com.mibateria.app.R
 import com.mibateria.app.ble.ConnectionState
 import com.mibateria.app.ble.ScannedDevice
+import com.mibateria.app.ui.components.AboutFooter
 import com.mibateria.app.ui.components.AppHeader
 
 /** Lists nearby BLE devices and lets the user connect, reconnect to the last one, or try the demo. */
@@ -101,9 +102,10 @@ fun DeviceListScreen(
             }
         }
         if (!permissionsGranted || !bluetoothEnabled) Box(Modifier.weight(1f))
-        TextButton(onClick = onDemo, Modifier.fillMaxWidth().navigationBarsPadding().padding(8.dp)) {
+        TextButton(onClick = onDemo, Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
             Text(stringResource(R.string.devices_demo))
         }
+        AboutFooter(Modifier.navigationBarsPadding().padding(top = 4.dp, bottom = 12.dp), compact = true)
     }
 }
 

@@ -10,10 +10,10 @@ potencia y corriente**.
 | Pestaña | Qué muestra |
 |---|---|
 | **Tiempo real** | Gauge animado de carga (%) con el estado y el tiempo estimado de carga/descarga centrados dentro; estado de MOS / balanceo / protección; voltaje, corriente, potencia, energía restante (Wh), capacidad (Ah), ciclos, celda máx/mín/diferencia/promedio, temperaturas y voltaje de cada celda. En horizontal: la carga a la izquierda y todo el detalle a la derecha, con la navegación en una barra lateral |
-| **Parámetros** | Curvas de voltaje de celdas, carga %, temperatura y potencia (con la corriente en el eje derecho); ventanas de 15 min a 24 h |
+| **Parámetros** | Curvas de voltaje de celdas, carga %, temperatura y potencia; la corriente se grafica solo junto a la carga (eje derecho); ventanas de 15 min a 24 h |
 | **Control** | Interruptores de MOS de carga y descarga (piden confirmación al apagar) y calibración de corriente y de voltaje por celda (ver abajo) |
 | **Alertas** | Límites de alerta: voltaje mín/máx, corriente y potencia máx de carga y de descarga, temperatura mín/máx y carga mínima. Cada límite se activa por separado y su campo lleva una barra segmentada que muestra en vivo el nivel de esa lectura (verde a rojo hacia el límite; invertida en los mínimos) |
-| **Ajustes** | Tres pestañas: **General** (tema claro/oscuro/sistema, °C/°F, frecuencia de actualización), **Notificaciones** (barra de notificación, mostrar potencia, restricciones de batería) y **Dispositivo** (información de solo lectura y desconectar) |
+| **Ajustes** | Tres pestañas: **General** (tema claro/oscuro/sistema, °C/°F, frecuencia de actualización), **Notificaciones** (barra de notificación, mostrar potencia, restricciones de batería) y **Dispositivo** (información de solo lectura, desconectar y los créditos con la versión instalada) |
 
 Hay un **modo demo** (botón al pie de la lista de dispositivos) que simula una batería de 8S 100 Ah
 para probar la interfaz sin estar cerca de la batería.
@@ -94,3 +94,7 @@ Cada push también genera la APK de depuración como artefacto de GitHub Actions
   ajuste de umbrales de protección del BMS no están implementados.
 - Sin probar contra una batería real todavía; la lógica del protocolo y de las alertas está cubierta con
   pruebas construidas a partir de los valores de las capturas de la app original.
+
+---
+
+Desarrollado por WilSoftCenter · © 2026 WilSoftCenter
