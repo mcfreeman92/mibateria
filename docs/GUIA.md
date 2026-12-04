@@ -104,6 +104,9 @@ En *Authentication → Sign In / Providers → Email*:
 - [ ] Revoca en <https://supabase.com/dashboard/account/tokens> el token que está en texto plano en
       `~/.claude/mcp.json` y borra esa entrada. Si el CLI usaba el mismo, ejecuta `supabase login`.
 - [ ] Activa la verificación en dos pasos en Supabase y en GitHub.
+- [ ] **Haz una copia de seguridad de la clave de firma y su contraseña** en un lugar privado (gestor de
+      contraseñas o unidad cifrada). Si se pierden, no se podrá volver a actualizar la app: todos tendrían que
+      desinstalarla. GitHub no permite descargar los secretos.
 - [ ] (Opcional) Autoriza el MCP: abre `claude` en el proyecto, escribe `/mcp` y elige `supabase`.
 
 ## 3. Cómo probar
@@ -142,7 +145,8 @@ Necesitas la APK, dos teléfonos y dos correos distintos. Al menos uno **no** de
 
 | Prioridad | Tarea | Por qué importa |
 |---|---|---|
-| Alta | **Clave de firma fija** guardada como secreto | Hoy cada versión obliga a desinstalar la anterior |
+| Media | Avisar dentro de la app de que hay una versión nueva | Las actualizaciones se instalan encima, pero hay que ir a descargarlas |
+| Baja | Activar la reducción de código (R8) tras validar en teléfonos | La APK pesará menos; hay que volver a probar todo |
 | Alta | **Validar con hardware**, sobre todo MOS y calibración | Escriben en el BMS con registros no verificados |
 | Alta | **Borrar la cuenta desde la app** y publicar una política de privacidad | Hay usuarios externos y se guardan sus datos. Mientras tanto: *Authentication → Users → Delete* |
 | Media | Avisos push al observador con la app cerrada | Hoy sus alertas solo funcionan con la app activa. Requiere Firebase |
@@ -178,3 +182,8 @@ pase de 30 días. Revisa el consumo en *Organization → Usage*.
 - **No ejecutes `supabase config push`** sin revisar `supabase/config.toml`: sobrescribiría tu configuración
   con valores locales.
 - **Secretos de GitHub:** `SUPABASE_URL` y `SUPABASE_PUBLISHABLE_KEY`. Nunca la clave `service_role`.
+- **Firma:** `SIGNING_KEYSTORE_BASE64` y `SIGNING_STORE_PASSWORD` están en el entorno `release`
+  (*Settings → Environments*), que solo puede usar `main`. No cambies la clave: la APK publicada dejaría de
+  actualizarse. El número de versión interno sube solo en cada publicación.
+- **No renombres `.github/workflows/build.yml`** ni crees el repositorio de nuevo sin ajustar el número de versión:
+  se calcula con el contador de ejecuciones y Android no instala una versión con un número menor.

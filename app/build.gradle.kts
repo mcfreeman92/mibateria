@@ -8,11 +8,17 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
-// Optional release signing: put storeFile / storePassword / keyAlias / keyPassword in keystore.properties
-// (git-ignored). Without it the release build is signed with the debug key so it can still be installed.
-val keystoreProperties = rootProject.file("keystore.properties").takeIf { it.exists() }?.let { file ->
-    Properties().apply { file.inputStream().use { load(it) } }
+// Release signing. CI passes the values as environment variables (secrets of the "release" environment);
+// on a PC they can go in keystore.properties (git-ignored). Without either, the release build is signed
+// with the debug key: it can be installed, but it cannot update an APK signed with the real one.
+val keystoreProperties = Properties().apply {
+    rootProject.file("keystore.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
 }
+
+fun signingSetting(environment: String, property: String): String =
+    System.getenv(environment)?.takeIf { it.isNotBlank() } ?: keystoreProperties.getProperty(property).orEmpty()
+
+val releaseStoreFile = signingSetting("SIGNING_STORE_FILE", "storeFile")
 
 // Supabase connection: environment variables (GitHub Actions secrets) first, then local.properties
 // (git-ignored). Only the project URL and the *publishable* key belong here, never a secret key.
@@ -31,20 +37,22 @@ android {
         applicationId = "com.mibateria.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 10
-        versionName = "0.8.0"
+        // Android only installs an update whose versionCode is not lower than the installed one,
+        // so CI passes a number that grows with every published build.
+        versionCode = System.getenv("APP_VERSION_CODE")?.toIntOrNull() ?: 11
+        versionName = "0.9.0"
 
         buildConfigField("String", "SUPABASE_URL", "\"${cloudSetting("SUPABASE_URL")}\"")
         buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\"${cloudSetting("SUPABASE_PUBLISHABLE_KEY")}\"")
     }
 
     signingConfigs {
-        if (keystoreProperties != null) {
+        if (releaseStoreFile.isNotBlank()) {
             create("release") {
-                storeFile = rootProject.file(keystoreProperties.getProperty("storeFile"))
-                storePassword = keystoreProperties.getProperty("storePassword")
-                keyAlias = keystoreProperties.getProperty("keyAlias")
-                keyPassword = keystoreProperties.getProperty("keyPassword")
+                storeFile = rootProject.file(releaseStoreFile)
+                storePassword = signingSetting("SIGNING_STORE_PASSWORD", "storePassword")
+                keyAlias = signingSetting("SIGNING_KEY_ALIAS", "keyAlias")
+                keyPassword = signingSetting("SIGNING_KEY_PASSWORD", "keyPassword")
             }
         }
     }
@@ -52,7 +60,8 @@ android {
     buildTypes {
         release {
             signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
-            isMinifyEnabled = true
+            // Off until the app has been tried on real phones: shrinking can break things only at runtime.
+            isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
