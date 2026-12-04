@@ -101,6 +101,7 @@ fun AppRoot(vm: BatteryViewModel, cloud: CloudViewModel) {
     val scanning by vm.scanning.collectAsStateWithLifecycle()
     val devices by vm.scanResults.collectAsStateWithLifecycle()
     val history by vm.history.collectAsStateWithLifecycle()
+    val cloudBatteryId by vm.cloudBatteryId.collectAsStateWithLifecycle(null)
     val unit by vm.temperatureUnit.collectAsStateWithLifecycle()
     val refresh by vm.refreshSeconds.collectAsStateWithLifecycle()
     val isDemo by vm.isDemo.collectAsStateWithLifecycle()
@@ -204,7 +205,14 @@ fun AppRoot(vm: BatteryViewModel, cloud: CloudViewModel) {
             ) { padding ->
                 val screen: @Composable (Modifier) -> Unit = { modifier ->
                     when (Tab.entries[tab]) {
-                        Tab.History -> HistoryScreen(history, unit, onClear = vm::clearHistory, modifier = modifier)
+                        Tab.History -> HistoryScreen(
+                            recorded = history,
+                            unit = unit,
+                            onClear = vm::clearHistory,
+                            cloudBatteryId = cloudBatteryId,
+                            loadCloud = vm::loadCloudHistory,
+                            modifier = modifier,
+                        )
                         Tab.Control -> if (isRemote) ReadOnlyScreen(modifier) else ControlScreen(
                             battery = battery,
                             cells = cells,

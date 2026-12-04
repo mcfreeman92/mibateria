@@ -9,6 +9,7 @@ import com.mibateria.app.data.SettingsStore
 import com.mibateria.app.notify.Notifier
 import com.mibateria.app.remote.AccountManager
 import com.mibateria.app.remote.CloudApi
+import com.mibateria.app.remote.CloudHistory
 import com.mibateria.app.remote.RemoteBmsClient
 import com.mibateria.app.remote.Repeater
 import com.mibateria.app.remote.SettingsSync
@@ -29,6 +30,7 @@ class MiBateriaApp : Application() {
     val cloud: CloudApi? by lazy { supabase?.let(::CloudApi) }
     val account: AccountManager by lazy { AccountManager(supabase) }
     val repeater: Repeater by lazy { Repeater(this, supabase, cloud) }
+    val cloudHistory: CloudHistory by lazy { CloudHistory(this, cloud) }
     val remoteClient: RemoteBmsClient by lazy { RemoteBmsClient(supabase, cloud) }
     val hub: BatteryHub by lazy { BatteryHub(this) }
 
@@ -38,6 +40,7 @@ class MiBateriaApp : Application() {
         hub.start()
         account.start()
         repeater.start()
+        cloudHistory.start()
         SettingsSync(this, cloud).start()
     }
 }

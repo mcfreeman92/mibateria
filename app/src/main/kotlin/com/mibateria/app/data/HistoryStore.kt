@@ -16,7 +16,21 @@ data class HistorySample(
     val cellHigh: Double,
     val cellLow: Double,
     val maxTempC: Double,
-)
+) {
+    companion object {
+        fun of(info: BatteryInfo, cells: List<Double>, timeMillis: Long) = HistorySample(
+            timeMillis = timeMillis,
+            soc = info.soc,
+            totalVoltage = info.totalVoltage,
+            currentAmps = info.currentAmps,
+            powerWatts = info.powerWatts,
+            cellAvg = if (cells.isEmpty()) info.totalVoltage / info.cellCount.coerceAtLeast(1) else cells.average(),
+            cellHigh = cells.maxOrNull() ?: 0.0,
+            cellLow = cells.minOrNull() ?: 0.0,
+            maxTempC = info.temperaturesC.maxOrNull() ?: 0.0,
+        )
+    }
+}
 
 /**
  * In-memory ring buffer of samples. Recording is throttled so that 24 h of history stays small
@@ -32,18 +46,7 @@ class HistoryStore(
     fun record(info: BatteryInfo, cells: List<Double>, nowMillis: Long = System.currentTimeMillis()) {
         val last = _samples.value.lastOrNull()
         if (last != null && nowMillis - last.timeMillis < minSpacingMs) return
-        val sample = HistorySample(
-            timeMillis = nowMillis,
-            soc = info.soc,
-            totalVoltage = info.totalVoltage,
-            currentAmps = info.currentAmps,
-            powerWatts = info.powerWatts,
-            cellAvg = if (cells.isEmpty()) info.totalVoltage / info.cellCount.coerceAtLeast(1) else cells.average(),
-            cellHigh = cells.maxOrNull() ?: 0.0,
-            cellLow = cells.minOrNull() ?: 0.0,
-            maxTempC = info.temperaturesC.maxOrNull() ?: 0.0,
-        )
-        _samples.value = (_samples.value + sample).takeLast(maxSamples)
+        _samples.value = (_samples.value + HistorySample.of(info, cells, nowMillis)).takeLast(maxSamples)
     }
 
     fun clear() {

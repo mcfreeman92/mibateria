@@ -98,6 +98,30 @@ class CloudApi(private val client: SupabaseClient) {
     suspend fun ownBatteries(userId: String): List<OwnBattery> =
         client.from("batteries").select { filter { eq("owner_id", userId) } }.decodeList()
 
+    suspend fun saveHistory(batteryId: String, samples: List<HistoryUpload>) {
+        client.postgrest.rpc(
+            "save_battery_history",
+            buildJsonObject {
+                put("p_battery", batteryId)
+                put("p_samples", Json.encodeToJsonElement(samples))
+            },
+        )
+    }
+
+    /** The last [hours] of stored history, averaged by the database into a chart-sized list. */
+    suspend fun history(batteryId: String, hours: Int): List<HistoryPoint> =
+        client.postgrest.rpc(
+            "get_battery_history",
+            buildJsonObject {
+                put("p_battery", batteryId)
+                put("p_hours", hours)
+            },
+        ).decodeList()
+
+    suspend fun deleteHistory(batteryId: String) {
+        client.from("battery_history").delete { filter { eq("battery_id", batteryId) } }
+    }
+
     suspend fun fetchSettings(userId: String): SettingsRow? =
         client.from("user_settings").select { filter { eq("user_id", userId) } }.decodeSingleOrNull()
 

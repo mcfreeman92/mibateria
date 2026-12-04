@@ -30,6 +30,11 @@ class SettingsStore(context: Context) {
     /** Forwards the Bluetooth battery to remote viewers. Belongs to this phone, so it is not synced. */
     val repeaterEnabled: StateFlow<Boolean> = _repeaterEnabled.asStateFlow()
 
+    private val _cloudHistoryEnabled = MutableStateFlow(prefs.getBoolean(KEY_CLOUD_HISTORY, true))
+
+    /** Whether a signed-in user's battery history is stored in the account. */
+    val cloudHistoryEnabled: StateFlow<Boolean> = _cloudHistoryEnabled.asStateFlow()
+
     /** True while preferences changed here have not reached the account yet. */
     var pendingUpload: Boolean
         get() = prefs.getBoolean(KEY_PENDING_UPLOAD, false)
@@ -73,6 +78,11 @@ class SettingsStore(context: Context) {
         prefs.edit().putBoolean(KEY_REPEATER, enabled).apply()
     }
 
+    fun setCloudHistoryEnabled(enabled: Boolean) {
+        _cloudHistoryEnabled.value = enabled
+        prefs.edit().putBoolean(KEY_CLOUD_HISTORY, enabled).apply()
+    }
+
     fun rememberDevice(name: String, address: String) {
         lastDeviceName = name
         lastDeviceAddress = address
@@ -88,6 +98,7 @@ class SettingsStore(context: Context) {
         const val KEY_BACKGROUND = "background_monitoring"
         const val KEY_NOTIF_POWER = "notification_power"
         const val KEY_REPEATER = "repeater_enabled"
+        const val KEY_CLOUD_HISTORY = "cloud_history_enabled"
         const val KEY_PENDING_UPLOAD = "settings_pending_upload"
         const val KEY_LAST_NAME = "last_device_name"
         const val KEY_LAST_ADDRESS = "last_device_address"

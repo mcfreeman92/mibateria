@@ -80,6 +80,7 @@ fun CloudScreen(
     val busy by vm.busy.collectAsStateWithLifecycle()
     val message by vm.message.collectAsStateWithLifecycle()
     val enabled by vm.repeaterEnabled.collectAsStateWithLifecycle()
+    val keepHistory by vm.historyEnabled.collectAsStateWithLifecycle()
     val status by vm.repeaterStatus.collectAsStateWithLifecycle()
     val mine by vm.mine.collectAsStateWithLifecycle()
     val remote by vm.remote.collectAsStateWithLifecycle()
@@ -118,6 +119,8 @@ fun CloudScreen(
                         TextButton(onClick = vm::signOut, enabled = !busy) { Text(stringResource(R.string.cloud_sign_out)) }
                     }
                     HorizontalDivider()
+                    SwitchSetting(R.string.cloud_history, R.string.cloud_history_desc, keepHistory, vm::setCloudHistory)
+                    HorizontalDivider()
                     RepeaterSection(
                         enabled = enabled,
                         status = status,
@@ -127,7 +130,7 @@ fun CloudScreen(
                     )
                     if (mine.isNotEmpty()) {
                         Section(R.string.cloud_my_batteries)
-                        mine.forEach { OwnBatteryRow(it, busy, vm::removeViewer) }
+                        mine.forEach { OwnBatteryRow(it, busy, vm::removeViewer, vm::deleteHistory) }
                     }
                     HorizontalDivider()
                     RemoteSection(
@@ -208,13 +211,7 @@ private fun RepeaterSection(
     onChange: (Boolean) -> Unit,
     onShare: (batteryId: String) -> Unit,
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f).padding(end = 12.dp)) {
-            Text(stringResource(R.string.cloud_repeater), style = MaterialTheme.typography.titleMedium)
-            Hint(stringResource(R.string.cloud_repeater_desc))
-        }
-        Switch(checked = enabled, onCheckedChange = onChange)
-    }
+    SwitchSetting(R.string.cloud_repeater, R.string.cloud_repeater_desc, enabled, onChange)
     val text = when (status) {
         RepeaterStatus.Off, RepeaterStatus.NeedsAccount -> stringResource(R.string.cloud_repeater_off)
         RepeaterStatus.NeedsBattery -> stringResource(R.string.cloud_repeater_needs_battery)
@@ -233,9 +230,42 @@ private fun RepeaterSection(
 }
 
 @Composable
-private fun OwnBatteryRow(item: SharedByMe, busy: Boolean, onRemove: (batteryId: String, viewerId: String) -> Unit) {
+private fun SwitchSetting(title: Int, description: Int, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
+            Hint(stringResource(description))
+        }
+        Switch(checked = checked, onCheckedChange = onChange)
+    }
+}
+
+@Composable
+private fun OwnBatteryRow(
+    item: SharedByMe,
+    busy: Boolean,
+    onRemove: (batteryId: String, viewerId: String) -> Unit,
+    onDeleteHistory: (batteryId: String) -> Unit,
+) {
+    var confirming by remember { mutableStateOf(false) }
+    if (confirming) {
+        AlertDialog(
+            onDismissRequest = { confirming = false },
+            title = { Text(stringResource(R.string.cloud_history_delete)) },
+            text = { Text(stringResource(R.string.cloud_history_delete_confirm, item.battery.name)) },
+            confirmButton = {
+                TextButton(onClick = { confirming = false; onDeleteHistory(item.battery.id) }) {
+                    Text(stringResource(android.R.string.ok))
+                }
+            },
+            dismissButton = { TextButton(onClick = { confirming = false }) { Text(stringResource(android.R.string.cancel)) } },
+        )
+    }
     Column {
-        Text(item.battery.name, style = MaterialTheme.typography.titleSmall)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(item.battery.name, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+            TextButton(onClick = { confirming = true }, enabled = !busy) { Text(stringResource(R.string.cloud_history_delete)) }
+        }
         if (item.viewers.isEmpty()) Hint(stringResource(R.string.cloud_no_viewers))
         item.viewers.forEach { viewer ->
             Row(verticalAlignment = Alignment.CenterVertically) {

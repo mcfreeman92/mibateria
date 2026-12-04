@@ -4,7 +4,7 @@ Gracias por querer ayudar.
 
 ## Reportar un problema
 
-Abre un [issue](https://github.com/mcfreeman92/mibateria/issues) con:
+Abre un [issue](https://github.com/mcfreeman92/mybateria/issues) con:
 
 - Teléfono y versión de Android.
 - Modelo de BMS y número de celdas.
