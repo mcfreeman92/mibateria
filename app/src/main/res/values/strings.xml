@@ -1,0 +1,300 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Mi Batería</string>
+
+    <!-- Navigation -->
+    <string name="nav_history">Parámetros</string>
+    <string name="nav_control">Control</string>
+    <string name="nav_realtime">Tiempo real</string>
+    <string name="nav_parameters">Alertas</string>
+    <string name="nav_settings">Ajustes</string>
+
+    <!-- Device list -->
+    <string name="devices_title">Dispositivos</string>
+    <string name="devices_scan">Buscar</string>
+    <string name="devices_stop">Detener</string>
+    <string name="devices_connect">Conectar</string>
+    <string name="devices_connecting">Conectando…</string>
+    <string name="devices_empty">No se encontraron baterías. Acerca el teléfono a la batería y pulsa Buscar.</string>
+    <string name="devices_demo">Modo demo (sin batería)</string>
+    <string name="devices_last">Última batería: %1$s</string>
+    <string name="devices_bt_off">Bluetooth está apagado. Enciéndelo para buscar baterías.</string>
+    <string name="devices_permission">Se necesita permiso de Bluetooth para buscar tu batería.</string>
+    <string name="devices_grant">Conceder permiso</string>
+    <string name="devices_back">Volver</string>
+    <string name="devices_enable_bt">Activar Bluetooth</string>
+    <string name="devices_disconnect">Desconectar</string>
+    <string name="devices_reconnecting">Reconectando…</string>
+
+    <!-- Dashboard -->
+    <string name="rt_device_list">Dispositivos</string>
+        <string name="rt_time_charge">Carga estimada</string>
+    <string name="rt_time_discharge">Descarga estimada</string>
+    <string name="rt_time_idle">En reposo</string>
+    <string name="rt_time_estimated">Tiempo estimado</string>
+    <string name="rt_waiting">Esperando datos de la batería…</string>
+    <string name="rt_chg_mos">MOS carga</string>
+    <string name="rt_dis_mos">MOS descarga</string>
+    <string name="rt_balance">Balanceo</string>
+    <string name="rt_protection">Protección</string>
+    <string name="rt_on">ON</string>
+    <string name="rt_off">OFF</string>
+    <string name="rt_voltage">Voltaje</string>
+    <string name="rt_current">Corriente</string>
+    <string name="rt_power">Potencia</string>
+    <string name="rt_energy">Energía</string>
+    <string name="rt_capacity">Capacidad</string>
+    <string name="rt_cycles">Ciclos</string>
+    <string name="rt_vol_high">Celda máx.</string>
+    <string name="rt_vol_low">Celda mín.</string>
+    <string name="rt_vol_diff">Diferencia</string>
+    <string name="rt_vol_avg">Celda prom.</string>
+    <string name="rt_temperatures">Temperaturas</string>
+    <string name="rt_cells">Voltaje por celda</string>
+    <string name="rt_charging">Cargando</string>
+    <string name="rt_discharging">Descargando</string>
+
+    <!-- Protections -->
+    <string name="prot_cell_over_voltage">Sobrevoltaje de celda</string>
+    <string name="prot_cell_under_voltage">Bajo voltaje de celda</string>
+    <string name="prot_pack_over_voltage">Sobrevoltaje del paquete</string>
+    <string name="prot_pack_under_voltage">Bajo voltaje del paquete</string>
+    <string name="prot_charge_over_temperature">Sobretemperatura en carga</string>
+    <string name="prot_charge_under_temperature">Baja temperatura en carga</string>
+    <string name="prot_discharge_over_temperature">Sobretemperatura en descarga</string>
+    <string name="prot_discharge_under_temperature">Baja temperatura en descarga</string>
+    <string name="prot_charge_over_current">Sobrecorriente en carga</string>
+    <string name="prot_discharge_over_current">Sobrecorriente en descarga</string>
+    <string name="prot_short_circuit">Cortocircuito</string>
+    <string name="prot_front_end_ic_error">Error del IC de monitoreo</string>
+    <string name="prot_mos_software_lock">MOS bloqueado por software</string>
+
+    <!-- Control -->
+    <string name="control_title">Control</string>
+    <string name="control_charge">Carga</string>
+    <string name="control_discharge">Descarga</string>
+    <string name="control_warning">Apagar la descarga corta la energía a tu equipo. Apagar la carga detiene el cargador.</string>
+    <string name="control_not_connected">Conecta una batería para controlarla.</string>
+
+    <!-- Parameters -->
+    <string name="params_title">Alertas</string>
+    <string name="params_basic">Información básica</string>
+    <string name="params_bluetooth_name">Nombre Bluetooth</string>
+    <string name="params_address">Dirección</string>
+    <string name="params_model">Modelo de hardware</string>
+    <string name="params_software">Versión de software</string>
+    <string name="params_production_date">Fecha de producción</string>
+    <string name="params_capacity">Capacidad</string>
+    <string name="params_nominal">Capacidad nominal</string>
+    <string name="params_residual">Capacidad restante</string>
+    <string name="params_cells">Número de celdas</string>
+    <string name="params_sensors">Sensores de temperatura</string>
+    <string name="params_read_only">Información de solo lectura.</string>
+
+    <!-- History -->
+    <string name="history_title">Parámetros</string>
+    <string name="history_clear">Borrar curvas</string>
+    <string name="history_voltage">Voltaje de celdas (V)</string>
+    <string name="history_soc">Carga (%)</string>
+    <string name="history_temp">Temperatura (%1$s)</string>
+    <string name="history_power">Potencia (W)</string>
+    <string name="history_current">Corriente (A)</string>
+    <string name="history_avg">Prom.</string>
+    <string name="history_high">Máx.</string>
+    <string name="history_low">Mín.</string>
+    <string name="history_temp_max">Temp. máx.</string>
+    <string name="history_no_data">Sin datos todavía</string>
+    <string name="history_15m">15 min</string>
+    <string name="history_1h">1 h</string>
+    <string name="history_6h">6 h</string>
+    <string name="history_24h">24 h</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Ajustes</string>
+    <string name="settings_tab_general">General</string>
+    <string name="settings_tab_notifications">Notificaciones</string>
+    <string name="settings_tab_device">Dispositivo</string>
+    <string name="settings_theme">Tema</string>
+    <string name="theme_system">Sistema</string>
+    <string name="theme_light">Claro</string>
+    <string name="theme_dark">Oscuro</string>
+    <string name="settings_bg_title">Barra de notificación</string>
+    <string name="settings_bg_desc">Mantiene la conexión con la batería con la app cerrada y muestra la carga y el tiempo estimado en el área de notificaciones.</string>
+    <string name="settings_show_power">Mostrar potencia en la barra</string>
+    <string name="settings_bg_demo_note">El modo demo no usa la barra de notificación.</string>
+    <string name="settings_battery_opt_title">Que Android no cierre el monitoreo</string>
+    <string name="settings_battery_opt_desc">Algunos teléfonos detienen las apps en segundo plano. Si la barra desaparece, quita las restricciones de batería para esta app.</string>
+    <string name="settings_battery_opt_ignored">Sin restricciones de batería: bien.</string>
+    <string name="settings_open_settings">Abrir ajustes</string>
+    <string name="settings_temp_unit">Unidad de temperatura</string>
+    <string name="settings_refresh">Frecuencia de actualización</string>
+    <string name="settings_seconds">%1$d s</string>
+    <string name="settings_disconnect">Desconectar</string>
+    <string name="settings_version">Versión %1$s</string>
+    <string name="settings_demo_active">Modo demo activo</string>
+
+    <!-- Generic -->
+    <string name="unknown">—</string>
+
+    <!-- Alert parameters -->
+    <string name="alerts_master">Alertas activadas</string>
+    <string name="alerts_master_desc">Recibirás una notificación con sonido cuando se supere un límite.</string>
+    <string name="alerts_bg_hint">Con la app cerrada solo llegarán alertas si la barra de notificación (monitoreo en segundo plano) está activa.</string>
+    <string name="alerts_bg_enable">Activar</string>
+    <string name="alerts_group_voltage">Voltaje</string>
+    <string name="alerts_group_current">Corriente</string>
+    <string name="alerts_group_power">Potencia</string>
+    <string name="alerts_group_temperature">Temperatura</string>
+    <string name="alerts_group_charge">Nivel de carga</string>
+    <string name="alert_voltage_high">Voltaje máximo</string>
+    <string name="alert_voltage_low">Voltaje mínimo</string>
+    <string name="alert_charge_current_high">Corriente de carga máxima</string>
+    <string name="alert_discharge_current_high">Corriente de descarga máxima</string>
+    <string name="alert_charge_power_high">Potencia de carga máxima</string>
+    <string name="alert_discharge_power_high">Potencia de descarga máxima</string>
+    <string name="alert_temp_high">Temperatura máxima</string>
+    <string name="alert_temp_low">Temperatura mínima</string>
+    <string name="alert_soc_low">Carga mínima (batería baja)</string>
+    <string name="alert_title_voltage_high">Voltaje alto</string>
+    <string name="alert_title_voltage_low">Voltaje bajo</string>
+    <string name="alert_title_charge_current_high">Corriente de carga alta</string>
+    <string name="alert_title_discharge_current_high">Corriente de descarga alta</string>
+    <string name="alert_title_charge_power_high">Potencia de carga alta</string>
+    <string name="alert_title_discharge_power_high">Potencia de descarga alta</string>
+    <string name="alert_title_temp_high">Temperatura alta</string>
+    <string name="alert_title_temp_low">Temperatura baja</string>
+    <string name="alert_title_soc_low">Batería baja</string>
+    <string name="alert_text">%1$s (límite %2$s)</string>
+    <string name="alert_current_value">Ahora: %1$s</string>
+    <string name="alert_invalid_value">Valor fuera de rango</string>
+    <string name="alert_min_above_max">El mínimo debe ser menor que el máximo</string>
+    <string name="alert_charge_hint">Solo avisa mientras no se está cargando.</string>
+    <string name="alerts_test">Enviar notificación de prueba</string>
+    <string name="alerts_test_title">Notificación de prueba</string>
+    <string name="alerts_test_text">Así llegarán tus alertas.</string>
+
+    <!-- Notifications -->
+    <string name="channel_status">Estado de la batería</string>
+    <string name="channel_alerts">Alertas de la batería</string>
+    <string name="notif_charging">Cargando</string>
+    <string name="notif_discharging">Descargando</string>
+    <string name="notif_idle">En reposo</string>
+    <string name="notif_offline">Sin conexión con la batería</string>
+    <string name="notif_reconnecting">Reconectando… última carga: %1$d%%</string>
+    <string name="notif_waiting">Esperando datos…</string>
+    <string name="notif_time_empty">Autonomía %1$s</string>
+    <string name="notif_time_full">Carga completa en %1$s</string>
+    <string name="notif_action_disconnect">Desconectar</string>
+
+    <!-- Control: functions and calibration -->
+    <string name="control_functions">Funciones</string>
+    <string name="fn_autobalance">AutoBalance</string>
+    <string name="fn_current_cal">Calibración de corriente</string>
+    <string name="fn_voltage_cal">Calibración de voltaje</string>
+    <string name="fn_clear_warning">Borrar advertencias</string>
+    <string name="fn_reset_capacity">Reiniciar capacidad</string>
+    <string name="fn_unavailable_title">Todavía no disponible</string>
+    <string name="fn_unavailable_text">No he podido confirmar el comando exacto que usa la app original para «%1$s», y escribir uno equivocado podría alterar la configuración de la batería.</string>
+    <string name="cal_footnote">La calibración es una función nueva y aún no está validada con una batería real. Tras aplicarla, la app compara la lectura con el valor que indicaste.</string>
+    <string name="cal_warning">Calibrar modifica la configuración de la batería. Usa un instrumento fiable y no cierres la app mientras se aplica. Al guardar también se reinician los contadores de eventos de protección.</string>
+    <string name="cal_current_idle_text">No circula corriente, así que se calibrará el cero (offset). Desconecta el cargador y los consumos antes de continuar.</string>
+    <string name="cal_current_charge_text">La batería indica que está cargando a %1$s. Escribe la corriente de carga que mide tu pinza amperimétrica.</string>
+    <string name="cal_current_discharge_text">La batería indica que está descargando a %1$s. Escribe la corriente de descarga que mide tu pinza amperimétrica.</string>
+    <string name="cal_measured_current">Corriente medida (A)</string>
+    <string name="cal_apply">Calibrar</string>
+    <string name="cal_set">Fijar</string>
+    <string name="cal_ok">Aceptar</string>
+    <string name="cal_voltage_hint">Mide cada celda con un multímetro y escribe el valor en mV.</string>
+    <string name="cal_cell_label">Celda %1$d</string>
+    <string name="cal_cell_confirm_title">Calibrar celda %1$d</string>
+    <string name="cal_cell_confirm_text">Se fijará la celda %1$d en %2$d mV (ahora lee %3$d mV). Verifica el valor con un multímetro.</string>
+    <string name="cal_running_title">Calibrando…</string>
+    <string name="cal_running_text">No cierres la app ni apagues la batería.</string>
+    <string name="cal_done_title">Calibración aplicada</string>
+    <string name="cal_done_text">La batería ahora lee %1$s (indicaste %2$s).</string>
+    <string name="cal_mismatch_title">Calibración con diferencias</string>
+    <string name="cal_mismatch_text">Se guardó, pero la batería lee %1$s en vez de %2$s. Repite la calibración o compruébalo con la app original.</string>
+    <string name="cal_nodata_text">Se guardó, pero no se pudo leer el valor para comprobarlo.</string>
+    <string name="cal_failed_title">No se calibró</string>
+    <string name="cal_fail_not_connected">No hay conexión con la batería.</string>
+    <string name="cal_fail_no_data">Todavía no hay lecturas de la batería. Espera un momento e inténtalo de nuevo.</string>
+    <string name="cal_fail_invalid">El valor no es válido.</string>
+    <string name="cal_fail_needs_idle">Hay corriente circulando. Desconecta el cargador y los consumos para calibrar el cero.</string>
+    <string name="cal_fail_needs_charging">La batería no está cargando; esta calibración necesita corriente de carga.</string>
+    <string name="cal_fail_needs_discharging">La batería no está descargando; esta calibración necesita un consumo.</string>
+    <string name="cal_fail_too_far">El valor está muy lejos de la lectura actual. Revísalo (¿un cero de más o de menos?).</string>
+    <string name="cal_fail_factory">La batería no aceptó el modo de calibración (puede tener contraseña o no ser compatible). No se cambió nada.</string>
+    <string name="cal_fail_write">La batería rechazó el valor. Se salió del modo de calibración sin guardar.</string>
+    <string name="cal_fail_save">No se pudo confirmar el guardado. Revisa la lectura antes de volver a intentarlo.</string>
+    <string name="cal_fail_timeout">La batería no respondió a tiempo.</string>
+
+    <!-- Account and remote monitoring -->
+    <string name="cloud_open">Cuenta y monitoreo remoto</string>
+    <string name="cloud_title">Remoto</string>
+    <string name="cloud_not_configured">Esta versión se compiló sin la conexión a la nube. El monitoreo por Bluetooth funciona igual.</string>
+    <string name="cloud_account">Cuenta</string>
+    <string name="cloud_email">Correo</string>
+    <string name="cloud_password">Contraseña</string>
+    <string name="cloud_new_password">Contraseña nueva</string>
+    <string name="cloud_name">Tu nombre</string>
+    <string name="cloud_sign_in">Iniciar sesión</string>
+    <string name="cloud_sign_up">Crear cuenta</string>
+    <string name="cloud_have_account">Ya tengo cuenta</string>
+    <string name="cloud_forgot">Olvidé mi contraseña</string>
+    <string name="cloud_sign_out">Cerrar sesión</string>
+    <string name="cloud_save_password">Guardar contraseña</string>
+    <string name="cloud_signed_in_as">Sesión: %1$s</string>
+    <string name="cloud_check_email">Revisa tu correo y abre el enlace desde este teléfono para confirmar la cuenta.</string>
+    <string name="cloud_reset_sent">Te enviamos un correo. Abre el enlace desde este teléfono.</string>
+    <string name="cloud_password_saved">Contraseña actualizada.</string>
+    <string name="cloud_link_failed">El enlace del correo no sirvió: puede haber vencido, haberse usado ya o pedirse desde otro teléfono.</string>
+    <string name="cloud_repeater">Modo repetidor</string>
+    <string name="cloud_repeater_desc">Este teléfono, conectado a la batería por Bluetooth, envía los datos por internet a quienes autorices.</string>
+    <string name="cloud_repeater_off">Apagado</string>
+    <string name="cloud_repeater_needs_battery">Esperando: conecta una batería por Bluetooth.</string>
+    <string name="cloud_repeater_starting">Conectando con la nube…</string>
+    <string name="cloud_repeater_idle">Activo. Nadie está mirando ahora.</string>
+    <string name="cloud_repeater_watched">Transmitiendo en vivo. Observadores: %1$d</string>
+    <string name="cloud_repeater_failed">Sin conexión con la nube. Reintentando…</string>
+    <string name="cloud_share_qr">Compartir con QR</string>
+    <string name="cloud_qr_title">Escanea para monitorear</string>
+    <string name="cloud_qr_hint">Sirve una sola vez y vence en 10 minutos. Si la otra persona está lejos, envíale el código.</string>
+    <string name="cloud_qr_send">Enviar código</string>
+    <string name="cloud_close">Cerrar</string>
+    <string name="cloud_my_batteries">Mis baterías compartidas</string>
+    <string name="cloud_no_viewers">Nadie tiene acceso.</string>
+    <string name="cloud_remove">Quitar</string>
+    <string name="cloud_unnamed">Usuario sin nombre</string>
+    <string name="cloud_remote_batteries">Baterías remotas</string>
+    <string name="cloud_no_remote">Todavía no te han compartido ninguna batería.</string>
+    <string name="cloud_scan">Escanear QR</string>
+    <string name="cloud_enter_code">Pegar código</string>
+    <string name="cloud_code">Código de invitación</string>
+    <string name="cloud_add">Agregar</string>
+    <string name="cloud_added">Batería agregada.</string>
+    <string name="cloud_watch">Ver en vivo</string>
+    <string name="cloud_leave">Dejar de seguir</string>
+    <string name="cloud_owner">De %1$s</string>
+    <string name="cloud_last_seen">Último dato: %1$s</string>
+    <string name="cloud_never_seen">Sin datos todavía</string>
+    <string name="cloud_refresh">Actualizar</string>
+    <string name="cloud_error_network">No hay conexión con el servidor. Revisa tu internet.</string>
+    <string name="cloud_error_credentials">Correo o contraseña incorrectos.</string>
+    <string name="cloud_error_unconfirmed">Primero confirma tu correo.</string>
+    <string name="cloud_error_exists">Ya existe una cuenta con ese correo.</string>
+    <string name="cloud_error_weak">La contraseña es demasiado débil.</string>
+    <string name="cloud_error_rate">Demasiados intentos. Espera unos minutos.</string>
+    <string name="cloud_error_invite">El código no es válido, ya se usó o venció. Pide uno nuevo.</string>
+    <string name="cloud_error_own">Esa batería es tuya: no necesitas agregarla.</string>
+    <string name="cloud_error_scanner">No se pudo abrir el lector de QR. Usa «Pegar código».</string>
+    <string name="cloud_error_generic">No se pudo completar. Inténtalo de nuevo.</string>
+    <string name="remote_live">Remoto · %1$s · en vivo</string>
+    <string name="remote_waiting">Remoto · %1$s · sin señal del repetidor</string>
+    <string name="remote_read_only_title">Control no disponible</string>
+    <string name="remote_read_only_text">Estás monitoreando en remoto, que es de solo lectura. El control se hace desde el teléfono conectado a la batería.</string>
+
+    <!-- About -->
+    <string name="about_developed_by">Desarrollado por WilSoftCenter</string>
+    <string name="about_copyright">© 2026 WilSoftCenter</string>
+    <string name="about_version_short">v%1$s</string>
+</resources>
