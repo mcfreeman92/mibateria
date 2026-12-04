@@ -12,6 +12,7 @@ declare
   old_topic text;
   rows_seen integer;
   failed boolean;
+  sample jsonb := '{"soc":50,"total_voltage":26.4,"current_amps":-3,"power_watts":-79,"cell_avg":3.3,"cell_high":3.31,"cell_low":3.29,"max_temp_c":30}';
 begin
   insert into auth.users (id, email) values
     (owner_id, owner_id || '@test.invalid'),
@@ -33,12 +34,33 @@ begin
   begin perform public.redeem_battery_invite(invite ->> 'token'); exception when others then failed := sqlerrm = 'own_battery'; end;
   assert failed, 'owner cannot redeem own invite';
 
+  -- History: one sample per minute, nothing older than 30 days.
+  assert public.save_battery_history(bat.id, jsonb_build_array(
+      sample || jsonb_build_object('recorded_at', date_trunc('minute', now()) - interval '2 minutes'),
+      sample || jsonb_build_object('recorded_at', date_trunc('minute', now()) - interval '2 minutes' + interval '20 seconds'),
+      sample || jsonb_build_object('recorded_at', now() - interval '31 days'))) = 1, 'history limits';
+  select count(*) into rows_seen from public.get_battery_history(bat.id, 24);
+  assert rows_seen = 1, 'owner reads history';
+  failed := false;
+  begin insert into public.battery_history select * from public.battery_history; exception when insufficient_privilege then failed := true; end;
+  assert failed, 'history only enters through the function';
+  for i in 2..10 loop perform public.register_battery('device-' || i, 'x'); end loop;
+  failed := false;
+  begin perform public.register_battery('device-11', 'x'); exception when others then failed := sqlerrm = 'too_many_batteries'; end;
+  assert failed, 'battery cap';
+  perform public.register_battery('AA:BB:CC:DD:EE:FF', 'Test pack'); -- an existing one still works
+
   -- A stranger sees nothing and can do nothing.
   perform set_config('request.jwt.claims', json_build_object('sub', stranger_id, 'role', 'authenticated')::text, true);
   select count(*) into rows_seen from public.batteries;
   assert rows_seen = 0, 'stranger sees no batteries';
   select count(*) into rows_seen from public.battery_state;
   assert rows_seen = 0, 'stranger sees no readings';
+  select count(*) into rows_seen from public.get_battery_history(bat.id, 24);
+  assert rows_seen = 0, 'stranger sees no history';
+  failed := false;
+  begin perform public.save_battery_history(bat.id, '[]'::jsonb); exception when others then failed := sqlerrm = 'not_owner'; end;
+  assert failed, 'stranger cannot write history';
   assert not private.can_join_channel(old_topic), 'stranger cannot join';
   failed := false;
   begin perform public.save_battery_state(bat.id, '{}'::jsonb); exception when others then failed := sqlerrm = 'not_owner'; end;
@@ -57,6 +79,11 @@ begin
   assert rows_seen = 1, 'viewer lists the shared battery';
   assert private.can_join_channel(old_topic), 'viewer joins';
   assert not private.owns_channel(old_topic), 'viewer cannot publish';
+  select count(*) into rows_seen from public.get_battery_history(bat.id, 24);
+  assert rows_seen = 1, 'viewer reads history';
+  delete from public.battery_history where battery_id = bat.id;
+  select count(*) into rows_seen from public.battery_history where battery_id = bat.id;
+  assert rows_seen = 1, 'viewer cannot delete history';
   failed := false;
   begin perform public.save_battery_state(bat.id, '{}'::jsonb); exception when others then failed := sqlerrm = 'not_owner'; end;
   assert failed, 'viewer cannot write state';
@@ -81,6 +108,13 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', viewer_id, 'role', 'authenticated')::text, true);
   select count(*) into rows_seen from public.batteries;
   assert rows_seen = 0, 'revoked viewer sees nothing';
+  select count(*) into rows_seen from public.battery_history;
+  assert rows_seen = 0, 'revoked viewer sees no history';
+
+  perform set_config('request.jwt.claims', json_build_object('sub', owner_id, 'role', 'authenticated')::text, true);
+  delete from public.battery_history where battery_id = bat.id;
+  select count(*) into rows_seen from public.battery_history where battery_id = bat.id;
+  assert rows_seen = 0, 'owner deletes history';
 
   raise exception 'ALL_CHECKS_PASSED';
 end;

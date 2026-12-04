@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Mi Batería</string>
+    <string name="app_name">myBateria</string>
 
     <!-- Navigation -->
     <string name="nav_history">Parámetros</string>
@@ -108,6 +108,11 @@
     <string name="history_1h">1 h</string>
     <string name="history_6h">6 h</string>
     <string name="history_24h">24 h</string>
+    <string name="history_7d">7 días</string>
+    <string name="history_30d">30 días</string>
+    <string name="history_local_only">Solo lo registrado desde que abriste la app. Con una cuenta se guardan 30 días.</string>
+    <string name="history_cloud">Incluye el historial guardado en la cuenta.</string>
+    <string name="history_cloud_failed">No se pudo cargar el historial de la cuenta. Reintentando…</string>
 
     <!-- Settings -->
     <string name="settings_title">Ajustes</string>
@@ -288,6 +293,12 @@
     <string name="cloud_error_own">Esa batería es tuya: no necesitas agregarla.</string>
     <string name="cloud_error_scanner">No se pudo abrir el lector de QR. Usa «Pegar código».</string>
     <string name="cloud_error_generic">No se pudo completar. Inténtalo de nuevo.</string>
+    <string name="cloud_history">Guardar historial en mi cuenta</string>
+    <string name="cloud_history_desc">Una muestra por minuto de la batería conectada a este teléfono, durante 30 días.</string>
+    <string name="cloud_history_delete">Borrar historial</string>
+    <string name="cloud_history_delete_confirm">Se borrará de la cuenta todo el historial de %1$s. No se puede deshacer.</string>
+    <string name="cloud_history_deleted">Historial borrado.</string>
+    <string name="cloud_error_too_many">Tu cuenta ya tiene el máximo de 10 baterías.</string>
     <string name="remote_live">Remoto · %1$s · en vivo</string>
     <string name="remote_waiting">Remoto · %1$s · sin señal del repetidor</string>
     <string name="remote_read_only_title">Control no disponible</string>

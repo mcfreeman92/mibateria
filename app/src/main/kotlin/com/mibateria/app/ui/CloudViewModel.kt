@@ -33,6 +33,7 @@ class CloudViewModel(private val app: MiBateriaApp) : ViewModel() {
     val recovering = accounts.recovering
     val linkFailed = accounts.linkFailed
     val repeaterEnabled = app.settings.repeaterEnabled
+    val historyEnabled = app.settings.cloudHistoryEnabled
     val repeaterStatus = app.repeater.status
 
     private val _mine = MutableStateFlow<List<SharedByMe>>(emptyList())
@@ -77,6 +78,13 @@ class CloudViewModel(private val app: MiBateriaApp) : ViewModel() {
     }
 
     fun setRepeater(enabled: Boolean) = app.settings.setRepeaterEnabled(enabled)
+
+    fun setCloudHistory(enabled: Boolean) = app.settings.setCloudHistoryEnabled(enabled)
+
+    fun deleteHistory(batteryId: String) = withCloud { api, _ ->
+        api.deleteHistory(batteryId)
+        _message.value = R.string.cloud_history_deleted
+    }
 
     fun refresh() = withCloud { api, userId -> load(api, userId) }
 
@@ -163,6 +171,7 @@ class CloudViewModel(private val app: MiBateriaApp) : ViewModel() {
             "rate_limit" in code -> R.string.cloud_error_rate
             "invite_invalid" in code -> R.string.cloud_error_invite
             "own_battery" in code -> R.string.cloud_error_own
+            "too_many_batteries" in code -> R.string.cloud_error_too_many
             else -> R.string.cloud_error_generic
         }
     }

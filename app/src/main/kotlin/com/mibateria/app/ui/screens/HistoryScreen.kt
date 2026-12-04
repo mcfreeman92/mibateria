@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -15,6 +16,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
@@ -26,22 +29,45 @@ import androidx.compose.ui.unit.dp
 import com.mibateria.app.R
 import com.mibateria.app.data.HistorySample
 import com.mibateria.app.data.TemperatureUnit
+import com.mibateria.app.remote.mergeHistory
 import com.mibateria.app.ui.components.AppHeader
 import com.mibateria.app.ui.components.ChartSeries
 import com.mibateria.app.ui.components.LineChart
 import com.mibateria.app.ui.theme.BatteryColors
+import kotlinx.coroutines.delay
 
 private const val MINUTE = 60_000L
+private const val DAY = 24 * 60 * MINUTE
+private const val CLOUD_REFRESH = 5 * MINUTE
 
-/** Curves recorded since the app started: cell voltage, charge level, temperature and power. */
+/**
+ * Curves of cell voltage, charge level, temperature and power: what this phone recorded since the
+ * app started plus, for signed-in users, up to 30 days stored in the account ([cloudBatteryId]).
+ */
 @Composable
 fun HistoryScreen(
-    samples: List<HistorySample>,
+    recorded: List<HistorySample>,
     unit: TemperatureUnit,
     onClear: () -> Unit,
+    cloudBatteryId: String?,
+    loadCloud: suspend (batteryId: String, windowMillis: Long) -> List<HistorySample>?,
     modifier: Modifier = Modifier,
 ) {
     var windowMillis by remember { mutableLongStateOf(60 * MINUTE) }
+    var stored by remember { mutableStateOf(emptyList<HistorySample>()) }
+    var loadFailed by remember { mutableStateOf(false) }
+    LaunchedEffect(cloudBatteryId, windowMillis) {
+        stored = emptyList()
+        loadFailed = false
+        val id = cloudBatteryId ?: return@LaunchedEffect
+        while (true) {
+            val result = loadCloud(id, windowMillis)
+            loadFailed = result == null
+            if (result != null) stored = result
+            delay(if (result == null) MINUTE else CLOUD_REFRESH)
+        }
+    }
+    val samples = remember(recorded, stored, windowMillis) { mergeHistory(stored, recorded, windowMillis) }
     val end = samples.lastOrNull()?.timeMillis ?: System.currentTimeMillis()
     val empty = stringResource(R.string.history_no_data)
 
@@ -57,16 +83,30 @@ fun HistoryScreen(
             },
         )
         Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                val local = listOf(
                     R.string.history_15m to 15 * MINUTE,
                     R.string.history_1h to 60 * MINUTE,
                     R.string.history_6h to 6 * 60 * MINUTE,
-                    R.string.history_24h to 24 * 60 * MINUTE,
-                ).forEach { (label, ms) ->
+                    R.string.history_24h to DAY,
+                )
+                // Longer ranges only exist in the account.
+                val long = if (cloudBatteryId == null) emptyList() else listOf(R.string.history_7d to 7 * DAY, R.string.history_30d to 30 * DAY)
+                (local + long).forEach { (label, ms) ->
                     FilterChip(selected = windowMillis == ms, onClick = { windowMillis = ms }, label = { Text(stringResource(label)) })
                 }
             }
+            Text(
+                stringResource(
+                    when {
+                        cloudBatteryId == null -> R.string.history_local_only
+                        loadFailed -> R.string.history_cloud_failed
+                        else -> R.string.history_cloud
+                    },
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
 
             LineChart(
                 title = stringResource(R.string.history_voltage),

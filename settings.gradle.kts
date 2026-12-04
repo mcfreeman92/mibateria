@@ -13,5 +13,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "MiBateria"
+rootProject.name = "myBateria"
 include(":app", ":protocol")

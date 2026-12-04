@@ -5,9 +5,13 @@ import com.mibateria.app.MiBateriaApp
 import com.mibateria.app.alerts.AlertKind
 import com.mibateria.app.alerts.AlertRule
 import com.mibateria.app.ble.ScannedDevice
+import com.mibateria.app.data.HistorySample
 import com.mibateria.app.data.TemperatureUnit
 import com.mibateria.app.data.ThemeMode
 import com.mibateria.protocol.CalibrationOp
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 
 /** Thin adapter between the screens and the process-wide [com.mibateria.app.BatteryHub] and stores. */
 class BatteryViewModel(private val app: MiBateriaApp) : ViewModel() {
@@ -33,6 +37,34 @@ class BatteryViewModel(private val app: MiBateriaApp) : ViewModel() {
     val showPowerInNotification = app.settings.showPowerInNotification
     val alertConfig = app.alertStore.config
 
+    /** Cloud id of the battery on screen when its stored history can be read, otherwise null. */
+    val cloudBatteryId: Flow<String?> = combine(
+        hub.isRemote,
+        hub.isDemo,
+        hub.device,
+        app.cloudHistory.batteryIds,
+        app.account.account,
+    ) { remote, demo, device, ids, account ->
+        when {
+            account == null || demo || device == null -> null
+            remote -> device.address // the remote client uses the battery id as address
+            else -> ids[device.address]
+        }
+    }
+
+    /** The stored history covering [windowMillis], or null if it could not be loaded. */
+    suspend fun loadCloudHistory(batteryId: String, windowMillis: Long): List<HistorySample>? {
+        val api = app.cloud ?: return null
+        val hours = ((windowMillis + HOUR_MS - 1) / HOUR_MS).toInt()
+        return try {
+            api.history(batteryId, hours).map { it.toSample() }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            null
+        }
+    }
+
     val lastDeviceName: String? get() = hub.lastDeviceName
 
     fun startScan() = hub.startScan()
@@ -55,4 +87,8 @@ class BatteryViewModel(private val app: MiBateriaApp) : ViewModel() {
     fun setAlertsEnabled(enabled: Boolean) = app.alertStore.setMasterEnabled(enabled)
     fun setAlertRule(kind: AlertKind, rule: AlertRule) = app.alertStore.setRule(kind, rule)
     fun sendTestNotification() = app.notifier.postTest()
+
+    private companion object {
+        const val HOUR_MS = 3_600_000L
+    }
 }

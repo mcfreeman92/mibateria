@@ -41,7 +41,9 @@ data class ChartSeries(val label: String, val color: Color, val points: List<Pai
 private const val Y_DIVISIONS = 4
 private const val X_DIVISIONS = 4
 private const val MAX_POINTS = 500
+private const val ONE_DAY_MS = 24 * 3_600_000L
 private val timeFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm").withZone(ZoneId.systemDefault())
+private val dateFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM").withZone(ZoneId.systemDefault())
 
 /**
  * Time-series chart with an optional second (right-hand) value axis, mirroring the original
@@ -131,7 +133,8 @@ private fun Plot(
         for (i in 0..X_DIVISIONS) {
             val xx = padLeft + plotW * i / X_DIVISIONS
             drawLine(grid, Offset(xx, padTop), Offset(xx, padTop + plotH), strokeWidth = 1f, pathEffect = dash)
-            val label = measurer.measure(timeFormat.format(Instant.ofEpochMilli(startMillis + (endMillis - startMillis) * i / X_DIVISIONS)), labelStyle)
+            val format = if (endMillis - startMillis > ONE_DAY_MS) dateFormat else timeFormat
+            val label = measurer.measure(format.format(Instant.ofEpochMilli(startMillis + (endMillis - startMillis) * i / X_DIVISIONS)), labelStyle)
             val lx = (xx - label.size.width / 2f).coerceIn(0f, size.width - label.size.width)
             drawText(label, topLeft = Offset(lx, padTop + plotH + 3.dp.toPx()))
         }

@@ -1,6 +1,6 @@
-# 🔋 Mi Batería
+# 🔋 myBateria
 
-[![Build](https://github.com/mcfreeman92/mibateria/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/mcfreeman92/mibateria/actions/workflows/build.yml)
+[![Build](https://github.com/mcfreeman92/mybateria/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/mcfreeman92/mybateria/actions/workflows/build.yml)
 ![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.2-7F52FF?logo=kotlin&logoColor=white)
 
@@ -9,7 +9,9 @@ App Android para monitorear por **Bluetooth LE** una batería con BMS **JBD / Xi
 
 ## ⬇️ Descargar
 
-### **[Descargar la APK](https://github.com/mcfreeman92/mibateria/raw/main/apk/mibateria-debug.apk)**
+### **[Descargar la APK](https://github.com/mcfreeman92/mybateria/raw/main/apk/mybateria.apk)**
+
+📘 **[Guía de configuración y pendientes](docs/GUIA.md)**
 
 1. Abre el enlace desde el teléfono y descarga el archivo.
 2. Ábrelo y permite **Instalar apps desconocidas** cuando Android lo pida.
@@ -27,7 +29,7 @@ No necesitas cuenta ni batería para probarla: en la lista de dispositivos pulsa
 | Pestaña | Contenido |
 |---|---|
 | **Tiempo real** | Carga (%), tiempo estimado, voltaje, corriente, potencia, energía restante (Wh), capacidad, ciclos, celdas, temperaturas, estado de MOS, balanceo y protecciones |
-| **Parámetros** | Curvas de voltaje de celdas, carga, temperatura, potencia y corriente, de 15 min a 24 h |
+| **Parámetros** | Curvas de voltaje de celdas, carga, temperatura, potencia y corriente: de 15 min a 24 h, y hasta 30 días con cuenta |
 | **Control** | Interruptores de carga y descarga (con confirmación) y calibración de corriente y de voltaje por celda |
 | **Alertas** | Límites de voltaje, corriente, potencia, temperatura y carga mínima, con una barra de nivel en vivo |
 | **Ajustes** | Dispositivo, notificaciones, tema, °C/°F, frecuencia de actualización y cuenta |
@@ -50,9 +52,15 @@ flowchart LR
 
 El acceso remoto es de **solo lectura** y el dueño puede retirarlo cuando quiera.
 
+## 👤 Cuenta opcional
+
+Bluetooth, gráficas, control, alertas y modo demo **no piden cuenta**. Iniciar sesión (correo y contraseña,
+con Supabase Auth) añade el monitoreo remoto, la sincronización de ajustes y alertas, y el **historial de 30 días**
+(una muestra por minuto). El historial se puede desactivar o borrar desde *Cuenta y monitoreo remoto*.
+
 **Privacidad:** si usas una cuenta, en el servidor se guardan tu correo, tus ajustes, el nombre y la dirección
-Bluetooth de las baterías que compartas y su última lectura. Las lecturas en vivo no se almacenan. Sin cuenta,
-nada sale del teléfono.
+Bluetooth de tus baterías, su última lectura si usas el repetidor y, con el historial activado, una muestra por
+minuto durante 30 días. Quien tenga acceso a una batería ve también su historial. Sin cuenta, nada sale del teléfono.
 
 La APK de descarga usa el servidor del autor, sobre un plan gratuito: la disponibilidad de las cuentas y del
 monitoreo remoto no está garantizada. Puedes [usar tu propio proyecto de Supabase](#tu-propio-supabase).
@@ -62,8 +70,8 @@ monitoreo remoto no está garantizada. Puedes [usar tu propio proyecto de Supaba
 Requiere JDK 17+ y el SDK de Android (API 36).
 
 ```bash
-git clone https://github.com/mcfreeman92/mibateria.git
-cd mibateria
+git clone https://github.com/mcfreeman92/mybateria.git
+cd mybateria
 ./gradlew :protocol:test :app:testDebugUnitTest   # pruebas
 ./gradlew :app:assembleDebug                      # app/build/outputs/apk/debug/app-debug.apk
 ```
@@ -150,7 +158,7 @@ lectura una vez por minuto. Al retirar a un observador, el canal cambia.
 ## 🚧 Limitaciones y tareas abiertas
 
 - Falta validar con baterías reales (lo que más ayuda: probar y reportar).
-- El historial vive solo en memoria.
+- Sin cuenta, el historial vive solo en memoria. Con cuenta se registra mientras Android mantenga viva la app.
 - Si Android cierra la app o reinicias el teléfono, hay que abrirla y reconectar.
 - AutoBalance, borrar advertencias, reinicio de capacidad y ajuste de umbrales no están implementados.
 - Las alertas del observador remoto solo funcionan con la app activa.
@@ -159,14 +167,14 @@ lectura una vez por minuto. Al retirar a un observador, el canal cambia.
 ## 🤝 Colaborar
 
 Las contribuciones son bienvenidas. Lee [CONTRIBUTING.md](CONTRIBUTING.md) o abre un
-[issue](https://github.com/mcfreeman92/mibateria/issues).
+[issue](https://github.com/mcfreeman92/mybateria/issues).
 
 ## 📄 Licencia
 
 [MIT](LICENSE): puedes usarlo, modificarlo y distribuirlo conservando el aviso de autor. Se entrega sin
 garantías.
 
-*Mi Batería* no está afiliada a JBD ni a XiaoXiang; los nombres se mencionan solo para indicar compatibilidad.
+*myBateria* no está afiliada a JBD ni a XiaoXiang; los nombres se mencionan solo para indicar compatibilidad.
 
 ---
 
