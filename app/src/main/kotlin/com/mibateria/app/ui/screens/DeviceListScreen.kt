@@ -55,6 +55,7 @@ fun DeviceListScreen(
     onGrantPermissions: () -> Unit,
     onEnableBluetooth: () -> Unit,
     onDemo: () -> Unit,
+    onOpenCloud: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
@@ -102,6 +103,9 @@ fun DeviceListScreen(
             }
         }
         if (!permissionsGranted || !bluetoothEnabled) Box(Modifier.weight(1f))
+        OutlinedButton(onClick = onOpenCloud, Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+            Text(stringResource(R.string.cloud_open))
+        }
         TextButton(onClick = onDemo, Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
             Text(stringResource(R.string.devices_demo))
         }

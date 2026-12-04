@@ -1,9 +1,11 @@
 package com.mibateria.app.notify
 
+import android.annotation.SuppressLint
 import android.app.Service
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.IBinder
+import android.os.PowerManager
 import androidx.core.app.ServiceCompat
 import com.mibateria.app.MiBateriaApp
 import kotlinx.coroutines.CoroutineScope
@@ -22,6 +24,7 @@ import kotlinx.coroutines.launch
 class MonitorService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var job: Job? = null
+    private var wakeLock: PowerManager.WakeLock? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -44,12 +47,26 @@ class MonitorService : Service() {
                     app.notifier.updateStatus(app.notifier.buildStatus(status))
                 }
             }
+            scope.launch { app.settings.repeaterEnabled.collect(::keepCpuAwake) }
         }
         // If the system kills the process the BLE session is gone anyway; nothing to restore.
         return START_NOT_STICKY
     }
 
+    /** A repeater has to keep sending with the screen off, so it holds the CPU while the service runs. */
+    @SuppressLint("WakelockTimeout")
+    private fun keepCpuAwake(awake: Boolean) {
+        if (awake && wakeLock == null) {
+            val power = getSystemService(POWER_SERVICE) as PowerManager
+            wakeLock = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "mibateria:repeater").apply { acquire() }
+        } else if (!awake) {
+            wakeLock?.release()
+            wakeLock = null
+        }
+    }
+
     override fun onDestroy() {
+        keepCpuAwake(false)
         scope.cancel()
         super.onDestroy()
     }

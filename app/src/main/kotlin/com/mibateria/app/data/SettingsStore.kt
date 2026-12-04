@@ -25,6 +25,16 @@ class SettingsStore(context: Context) {
     val backgroundMonitoring: StateFlow<Boolean> = _backgroundMonitoring.asStateFlow()
     val showPowerInNotification: StateFlow<Boolean> = _showPowerInNotification.asStateFlow()
 
+    private val _repeaterEnabled = MutableStateFlow(prefs.getBoolean(KEY_REPEATER, false))
+
+    /** Forwards the Bluetooth battery to remote viewers. Belongs to this phone, so it is not synced. */
+    val repeaterEnabled: StateFlow<Boolean> = _repeaterEnabled.asStateFlow()
+
+    /** True while preferences changed here have not reached the account yet. */
+    var pendingUpload: Boolean
+        get() = prefs.getBoolean(KEY_PENDING_UPLOAD, false)
+        set(value) = prefs.edit().putBoolean(KEY_PENDING_UPLOAD, value).apply()
+
     var lastDeviceName: String?
         get() = prefs.getString(KEY_LAST_NAME, null)
         private set(value) = prefs.edit().putString(KEY_LAST_NAME, value).apply()
@@ -58,6 +68,11 @@ class SettingsStore(context: Context) {
         prefs.edit().putBoolean(KEY_NOTIF_POWER, show).apply()
     }
 
+    fun setRepeaterEnabled(enabled: Boolean) {
+        _repeaterEnabled.value = enabled
+        prefs.edit().putBoolean(KEY_REPEATER, enabled).apply()
+    }
+
     fun rememberDevice(name: String, address: String) {
         lastDeviceName = name
         lastDeviceAddress = address
@@ -72,6 +87,8 @@ class SettingsStore(context: Context) {
         const val KEY_REFRESH = "refresh_seconds"
         const val KEY_BACKGROUND = "background_monitoring"
         const val KEY_NOTIF_POWER = "notification_power"
+        const val KEY_REPEATER = "repeater_enabled"
+        const val KEY_PENDING_UPLOAD = "settings_pending_upload"
         const val KEY_LAST_NAME = "last_device_name"
         const val KEY_LAST_ADDRESS = "last_device_address"
     }

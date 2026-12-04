@@ -14,6 +14,7 @@ class BatteryViewModel(private val app: MiBateriaApp) : ViewModel() {
     private val hub = app.hub
 
     val isDemo = hub.isDemo
+    val isRemote = hub.isRemote
     val connection = hub.connection
     val scanning = hub.scanning
     val scanResults = hub.scanResults

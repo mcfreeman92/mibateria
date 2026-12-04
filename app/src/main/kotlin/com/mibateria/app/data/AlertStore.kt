@@ -28,6 +28,12 @@ class AlertStore(context: Context) {
             .apply()
     }
 
+    /** Replaces everything, e.g. with the limits stored in the account. */
+    fun replace(config: AlertConfig) {
+        setMasterEnabled(config.masterEnabled)
+        AlertKind.entries.forEach { setRule(it, config.rule(it)) }
+    }
+
     private fun load(): AlertConfig = AlertConfig(
         masterEnabled = prefs.getBoolean(KEY_MASTER, false),
         rules = AlertKind.entries.associateWith {

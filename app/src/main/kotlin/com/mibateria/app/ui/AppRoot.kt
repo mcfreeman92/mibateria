@@ -52,15 +52,19 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.text.style.TextAlign
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mibateria.app.R
 import com.mibateria.app.ble.ConnectionState
+import com.mibateria.app.ui.screens.CloudScreen
 import com.mibateria.app.ui.screens.ControlScreen
 import com.mibateria.app.ui.screens.DashboardScreen
 import com.mibateria.app.ui.screens.DeviceListScreen
 import com.mibateria.app.ui.screens.HistoryScreen
 import com.mibateria.app.ui.screens.ParametersScreen
+import com.mibateria.app.ui.screens.ReadOnlyScreen
 import com.mibateria.app.ui.screens.SettingsActions
 import com.mibateria.app.ui.screens.SettingsScreen
 import com.mibateria.app.ui.screens.SettingsState
@@ -87,7 +91,7 @@ private fun bluetoothEnabled(context: Context) =
     (context.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager)?.adapter?.isEnabled == true
 
 @Composable
-fun AppRoot(vm: BatteryViewModel) {
+fun AppRoot(vm: BatteryViewModel, cloud: CloudViewModel) {
     val context = LocalContext.current
     val connection by vm.connection.collectAsStateWithLifecycle()
     val device by vm.device.collectAsStateWithLifecycle()
@@ -100,6 +104,9 @@ fun AppRoot(vm: BatteryViewModel) {
     val unit by vm.temperatureUnit.collectAsStateWithLifecycle()
     val refresh by vm.refreshSeconds.collectAsStateWithLifecycle()
     val isDemo by vm.isDemo.collectAsStateWithLifecycle()
+    val isRemote by vm.isRemote.collectAsStateWithLifecycle()
+    val recovering by cloud.recovering.collectAsStateWithLifecycle()
+    val linkFailed by cloud.linkFailed.collectAsStateWithLifecycle()
     val themeMode by vm.themeMode.collectAsStateWithLifecycle()
     val backgroundMonitoring by vm.backgroundMonitoring.collectAsStateWithLifecycle()
     val showPower by vm.showPowerInNotification.collectAsStateWithLifecycle()
@@ -109,6 +116,9 @@ fun AppRoot(vm: BatteryViewModel) {
     var permissionsGranted by remember { mutableStateOf(hasPermissions(context)) }
     var btEnabled by remember { mutableStateOf(bluetoothEnabled(context)) }
     var showDevices by rememberSaveable { mutableStateOf(false) }
+    var showCloud by rememberSaveable { mutableStateOf(false) }
+    // A link from an account e-mail opens the account screen, where its outcome is shown.
+    LaunchedEffect(recovering, linkFailed) { if (recovering || linkFailed) showCloud = true }
     var tab by rememberSaveable { mutableIntStateOf(Tab.RealTime.ordinal) }
 
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
@@ -133,13 +143,24 @@ fun AppRoot(vm: BatteryViewModel) {
 
     // Scan as soon as the list is visible and Bluetooth is usable.
     val onDeviceList = (device == null || showDevices)
-    LaunchedEffect(onDeviceList, permissionsGranted, btEnabled, isDemo) {
-        if (onDeviceList && permissionsGranted && btEnabled && !isDemo) vm.startScan()
+    LaunchedEffect(onDeviceList, permissionsGranted, btEnabled, isDemo, isRemote) {
+        if (onDeviceList && permissionsGranted && btEnabled && !isDemo && !isRemote) vm.startScan()
         if (!onDeviceList) vm.stopScan()
     }
 
     Box(Modifier.fillMaxSize()) {
-        if (onDeviceList) {
+        if (showCloud) {
+            CloudScreen(
+                vm = cloud,
+                onBack = { showCloud = false },
+                onWatching = {
+                    showCloud = false
+                    showDevices = false
+                    tab = Tab.RealTime.ordinal
+                },
+                onRepeaterEnabled = ensureNotifications,
+            )
+        } else if (onDeviceList) {
             DeviceListScreen(
                 devices = devices,
                 scanning = scanning,
@@ -157,21 +178,25 @@ fun AppRoot(vm: BatteryViewModel) {
                 onGrantPermissions = { permissionLauncher.launch(requiredPermissions()) },
                 onEnableBluetooth = { enableBtLauncher.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE)) },
                 onDemo = { vm.startDemo(); showDevices = false },
+                onOpenCloud = { showCloud = true },
             )
         } else {
             val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
             Scaffold(
                 contentWindowInsets = WindowInsets(0),
                 bottomBar = {
-                    if (!landscape) {
-                        NavigationBar {
-                            Tab.entries.forEach { t ->
-                                NavigationBarItem(
-                                    selected = tab == t.ordinal,
-                                    onClick = { tab = t.ordinal },
-                                    icon = { Icon(t.icon, contentDescription = null) },
-                                    label = { Text(stringResource(t.label), maxLines = 1) },
-                                )
+                    Column {
+                        if (isRemote) RemoteBanner(connection == ConnectionState.Connected, device?.name.orEmpty(), landscape)
+                        if (!landscape) {
+                            NavigationBar {
+                                Tab.entries.forEach { t ->
+                                    NavigationBarItem(
+                                        selected = tab == t.ordinal,
+                                        onClick = { tab = t.ordinal },
+                                        icon = { Icon(t.icon, contentDescription = null) },
+                                        label = { Text(stringResource(t.label), maxLines = 1) },
+                                    )
+                                }
                             }
                         }
                     }
@@ -180,7 +205,7 @@ fun AppRoot(vm: BatteryViewModel) {
                 val screen: @Composable (Modifier) -> Unit = { modifier ->
                     when (Tab.entries[tab]) {
                         Tab.History -> HistoryScreen(history, unit, onClear = vm::clearHistory, modifier = modifier)
-                        Tab.Control -> ControlScreen(
+                        Tab.Control -> if (isRemote) ReadOnlyScreen(modifier) else ControlScreen(
                             battery = battery,
                             cells = cells,
                             calibration = calibration,
@@ -229,6 +254,7 @@ fun AppRoot(vm: BatteryViewModel) {
                                 onBackgroundMonitoring = { if (it) ensureNotifications(); vm.setBackgroundMonitoring(it) },
                                 onShowPower = vm::setShowPowerInNotification,
                                 onDisconnect = vm::disconnect,
+                                onOpenCloud = { showCloud = true },
                             ),
                             modifier = modifier,
                         )
@@ -260,4 +286,20 @@ fun AppRoot(vm: BatteryViewModel) {
         }
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 88.dp))
     }
+}
+
+/** Reminds the viewer that these readings come from far away, and whether they are still arriving. */
+@Composable
+private fun RemoteBanner(live: Boolean, name: String, landscape: Boolean) {
+    Text(
+        stringResource(if (live) R.string.remote_live else R.string.remote_waiting, name),
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(if (live) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.errorContainer)
+            .then(if (landscape) Modifier.navigationBarsPadding() else Modifier)
+            .padding(horizontal = 16.dp, vertical = 6.dp),
+        color = if (live) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onErrorContainer,
+        style = MaterialTheme.typography.labelMedium,
+        textAlign = TextAlign.Center,
+    )
 }

@@ -1,5 +1,6 @@
 package com.mibateria.app
 
+import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -20,12 +21,15 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.mibateria.app.data.ThemeMode
 import com.mibateria.app.ui.AppRoot
 import com.mibateria.app.ui.BatteryViewModel
+import com.mibateria.app.ui.CloudViewModel
 import com.mibateria.app.ui.theme.MiBateriaTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val app = application as MiBateriaApp
+        // Only on a fresh start: a rotation re-delivers the same intent and the link works just once.
+        if (savedInstanceState == null) intent.data?.let(app.account::onDeepLink)
         setContent {
             val mode by app.settings.themeMode.collectAsStateWithLifecycle()
             val dark = when (mode) {
@@ -48,9 +52,18 @@ class MainActivity : ComponentActivity() {
                         @Suppress("UNCHECKED_CAST")
                         override fun <T : ViewModel> create(modelClass: Class<T>): T = BatteryViewModel(app) as T
                     })
-                    AppRoot(vm)
+                    val cloud: CloudViewModel = viewModel(factory = object : ViewModelProvider.Factory {
+                        @Suppress("UNCHECKED_CAST")
+                        override fun <T : ViewModel> create(modelClass: Class<T>): T = CloudViewModel(app) as T
+                    })
+                    AppRoot(vm, cloud)
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        intent.data?.let((application as MiBateriaApp).account::onDeepLink)
     }
 }

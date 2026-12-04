@@ -69,6 +69,7 @@ data class SettingsActions(
     val onBackgroundMonitoring: (Boolean) -> Unit,
     val onShowPower: (Boolean) -> Unit,
     val onDisconnect: () -> Unit,
+    val onOpenCloud: () -> Unit,
 )
 
 private val tabLabels = listOf(R.string.settings_tab_device, R.string.settings_tab_notifications, R.string.settings_tab_general)
@@ -99,6 +100,7 @@ private fun GeneralTab(state: SettingsState, actions: SettingsActions) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         Column(Modifier.heightIn(min = maxHeight).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
             Column(Modifier.padding(top = 20.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
+                OutlinedButton(onClick = actions.onOpenCloud, Modifier.fillMaxWidth()) { Text(stringResource(R.string.cloud_open)) }
                 ChipGroup(stringResource(R.string.settings_theme)) {
                     ThemeMode.entries.forEach {
                         val label = when (it) {

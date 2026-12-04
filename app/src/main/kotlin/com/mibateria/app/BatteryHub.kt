@@ -11,6 +11,7 @@ import com.mibateria.app.ble.ConnectionState
 import com.mibateria.app.ble.ScannedDevice
 import com.mibateria.app.notify.MonitorService
 import com.mibateria.app.notify.StatusSnapshot
+import com.mibateria.app.remote.SharedBattery
 import com.mibateria.protocol.BatteryInfo
 import com.mibateria.protocol.CalibrationOp
 import kotlinx.coroutines.CoroutineScope
@@ -33,7 +34,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /**
- * Process-scoped brain of the app. It picks the active client (real Bluetooth or demo), exposes its
+ * Process-scoped brain of the app. It picks the active client (Bluetooth, remote or demo), exposes its
  * data, records history, evaluates alerts and starts/stops the background service. Screens talk to it
  * through [com.mibateria.app.ui.BatteryViewModel]; the service reads [status] directly.
  */
@@ -44,6 +45,7 @@ class BatteryHub(private val app: MiBateriaApp) {
     private val engine = AlertEngine()
 
     val isDemo: StateFlow<Boolean> = active.map { it === app.demoClient }.state(false)
+    val isRemote: StateFlow<Boolean> = active.map { it === app.remoteClient }.state(false)
     val connection: StateFlow<ConnectionState> = active.flatMapLatest { it.connection }.state(ConnectionState.Disconnected)
     val scanning: StateFlow<Boolean> = active.flatMapLatest { it.scanning }.state(false)
     val scanResults: StateFlow<List<ScannedDevice>> = active.flatMapLatest { it.scanResults }.state(emptyList())
@@ -68,8 +70,9 @@ class BatteryHub(private val app: MiBateriaApp) {
         started = true
 
         scope.launch {
-            combine(battery.filterNotNull(), cells) { info, cells -> info to cells }
-                .collect { (info, cells) -> app.history.record(info, cells) }
+            combine(battery.filterNotNull(), cells, connection) { info, cells, conn -> Triple(info, cells, conn) }
+                // A stored last reading shown while the link is down is not a new sample.
+                .collect { (info, cells, conn) -> if (conn == ConnectionState.Connected) app.history.record(info, cells) }
         }
         scope.launch {
             app.settings.refreshSeconds.collect { seconds ->
@@ -78,12 +81,25 @@ class BatteryHub(private val app: MiBateriaApp) {
             }
         }
         scope.launch {
-            app.settings.backgroundMonitoring.collect { app.bleClient.keepReconnecting = it }
+            combine(app.settings.backgroundMonitoring, app.settings.repeaterEnabled) { background, repeater -> background || repeater }
+                .collect { app.bleClient.keepReconnecting = it }
         }
         scope.launch {
-            combine(device, isDemo, app.settings.backgroundMonitoring) { dev, demo, enabled -> dev != null && !demo && enabled }
+            combine(device, active, app.settings.backgroundMonitoring, app.settings.repeaterEnabled) { dev, client, background, repeater ->
+                val keepAlive = background || (repeater && client === app.bleClient)
+                dev != null && client !== app.demoClient && keepAlive
+            }
                 .distinctUntilChanged()
                 .collect(::setServiceRunning)
+        }
+        // The remote client drops its device when access is revoked: go back to Bluetooth.
+        scope.launch {
+            app.remoteClient.device.collect {
+                if (it == null && active.value === app.remoteClient) {
+                    delay(ERROR_VISIBLE_MS) // let the screen pick up the explanation first
+                    if (app.remoteClient.device.value == null && active.value === app.remoteClient) backToBluetooth()
+                }
+            }
         }
         scope.launch {
             device.collect { if (it == null) clearAlerts() }
@@ -135,7 +151,7 @@ class BatteryHub(private val app: MiBateriaApp) {
 
     fun connect(device: ScannedDevice) {
         stopScan()
-        if (!isDemo.value) app.settings.rememberDevice(device.name, device.address)
+        if (active.value === app.bleClient) app.settings.rememberDevice(device.name, device.address)
         active.value.connect(device)
     }
 
@@ -145,20 +161,32 @@ class BatteryHub(private val app: MiBateriaApp) {
         connect(ScannedDevice(name, address, 0))
     }
 
+    fun connectRemote(battery: SharedBattery) {
+        stopScan()
+        app.demoClient.disconnect()
+        app.bleClient.disconnect()
+        app.history.clear()
+        app.remoteClient.connect(ScannedDevice(battery.name, battery.id, 0))
+        active.value = app.remoteClient
+    }
+
     fun startDemo() {
         app.bleClient.disconnect()
+        app.remoteClient.disconnect()
         active.value = app.demoClient
         app.history.clear()
         app.demoClient.connect(app.demoClient.scanResults.value.first())
     }
 
     fun disconnect() {
-        val wasDemo = isDemo.value
-        active.value.disconnect()
-        if (wasDemo) {
-            active.value = app.bleClient
-            app.history.clear()
-        }
+        val client = active.value
+        client.disconnect()
+        if (client !== app.bleClient) backToBluetooth()
+    }
+
+    private fun backToBluetooth() {
+        active.value = app.bleClient
+        app.history.clear()
     }
 
     fun setMos(chargeEnabled: Boolean, dischargeEnabled: Boolean) = active.value.setMos(chargeEnabled, dischargeEnabled)
@@ -179,5 +207,6 @@ class BatteryHub(private val app: MiBateriaApp) {
     private companion object {
         const val TAG = "BatteryHub"
         const val ALERT_TICK_MS = 1_000L
+        const val ERROR_VISIBLE_MS = 200L
     }
 }

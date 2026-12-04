@@ -50,6 +50,44 @@ de −10 a 60 °C; corriente y potencia de 0 al límite + 25 %; carga de 0 a 100
 el límite que escribiste, y pulsa mientras la lectura lo excede. Si la regla está apagada o no hay
 conexión, la barra queda gris y vacía. La lógica está en `alerts/AlertMeter.kt` (con pruebas).
 
+## Cuenta y monitoreo remoto (Supabase)
+
+Se abre desde la lista de dispositivos o desde Ajustes > General, en **Cuenta y monitoreo remoto**.
+
+1. **Repetidor (usuario 1):** inicia sesión, conecta la batería por Bluetooth y activa *Modo repetidor*.
+   Con *Compartir con QR* muestra un código de un solo uso que vence en 10 minutos (también se puede enviar como texto).
+2. **Observador (usuario 2):** inicia sesión con su cuenta y usa *Escanear QR* o *Pegar código*. Desde ese
+   momento puede pulsar *Ver en vivo* desde cualquier lugar. Es de **solo lectura**.
+3. El dueño puede quitar a un observador en cualquier momento.
+
+Los datos van en vivo por Supabase Realtime (canal privado, cada 2 s y solo si alguien está mirando); en la base
+se guarda únicamente la última lectura (una vez por minuto). Tema, unidades, frecuencia y alertas se sincronizan
+por usuario.
+
+### Configuración
+
+| Dónde | Qué |
+|---|---|
+| GitHub > Settings > Secrets > Actions | `SUPABASE_URL` y `SUPABASE_PUBLISHABLE_KEY` (el workflow los pone en la APK) |
+| `local.properties` (ignorado por git) | Las mismas dos claves, para compilar en local |
+| Supabase > Authentication > URL Configuration | Añadir `mibateria://auth` y `mibateria://auth/recovery` a *Redirect URLs* |
+| Supabase > Realtime > Settings | Desactivar *Allow public access* |
+
+La clave *secret* / `service_role` **nunca** va en la app ni en estos secretos.
+
+### Base de datos
+
+```
+supabase/migrations/            esquema, seguridad por filas, funciones y permisos de Realtime
+supabase/tests/business_rules.sql   prueba de las reglas; siempre hace rollback
+supabase db push --linked
+supabase db query --linked -f supabase/tests/business_rules.sql   # correcto si el error dice ALL_CHECKS_PASSED
+```
+
+No uses `supabase config push` sin revisar `supabase/config.toml`: contiene valores locales por defecto.
+
+El MCP de Supabase para Claude Code está en `.mcp.json`, limitado a este proyecto; se autoriza con `/mcp`.
+
 ## Cómo se calcula lo que no viene directo del BMS
 
 - Potencia = voltaje total × corriente (positiva al cargar, negativa al descargar).
