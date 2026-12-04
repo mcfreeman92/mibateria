@@ -15,8 +15,8 @@ App Android para monitorear por **Bluetooth LE** una batería con BMS **JBD / Xi
 
 1. Abre el enlace desde el teléfono y descarga el archivo.
 2. Ábrelo y permite **Instalar apps desconocidas** cuando Android lo pida.
-3. Si ya tenías una versión anterior, **desinstálala primero**: cada compilación se firma con una clave
-   temporal distinta.
+3. Desde la versión 0.9.0 las nuevas se instalan encima: Android pregunta si quieres **actualizar**. Si tienes
+   una anterior a la 0.9.0, desinstálala una única vez (estaba firmada con una clave temporal).
 
 No necesitas cuenta ni batería para probarla: en la lista de dispositivos pulsa **Modo demo**.
 
@@ -78,8 +78,10 @@ cd mybateria
 
 Sin configurar Supabase la app compila y funciona por Bluetooth; solo se desactivan las funciones en la nube.
 
-**Firma del release:** si existe `keystore.properties` en la raíz (ignorado por git) con `storeFile`,
-`storePassword`, `keyAlias` y `keyPassword`, se usa esa clave; si no, la de depuración.
+**Firma del release:** GitHub Actions firma la APK publicada con una clave fija, guardada como secreto del
+entorno `release` (solo `main` puede usarlo). En tu PC, `./gradlew :app:assembleRelease` usa la clave de
+`keystore.properties` (ignorado por git; `storeFile`, `storePassword`, `keyAlias`, `keyPassword`) y, si no existe,
+la de depuración. Un fork necesita su propia clave y su propia huella en `.github/workflows/build.yml`.
 
 ### Tu propio Supabase
 
@@ -162,7 +164,7 @@ lectura una vez por minuto. Al retirar a un observador, el canal cambia.
 - Si Android cierra la app o reinicias el teléfono, hay que abrirla y reconectar.
 - AutoBalance, borrar advertencias, reinicio de capacidad y ajuste de umbrales no están implementados.
 - Las alertas del observador remoto solo funcionan con la app activa.
-- La APK usa una firma temporal.
+- La app no avisa de que hay una versión nueva: hay que descargarla.
 
 ## 🤝 Colaborar
 
