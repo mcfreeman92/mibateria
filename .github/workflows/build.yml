@@ -7,6 +7,8 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # to store the APK of main in apk/
     env:
       SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
@@ -35,3 +37,16 @@ jobs:
         with:
           name: mibateria-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
+      # Keeps the latest APK of main inside the repository. Pushes made with the workflow token do not
+      # start new runs, so this cannot loop.
+      - name: Store the APK in apk/
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          mkdir -p apk
+          cp app/build/outputs/apk/debug/app-debug.apk apk/mibateria-debug.apk
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add apk/mibateria-debug.apk
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "chore: update debug APK from ${GITHUB_SHA::7} [skip ci]"
+          git push origin HEAD:main || echo "::warning::main moved on while building; its own run stores the newer APK"
