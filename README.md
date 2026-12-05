@@ -42,15 +42,16 @@ horizontal.
 ```mermaid
 flowchart LR
     B[Batería + BMS] -- Bluetooth --> R["Teléfono repetidor<br/>(usuario 1)"]
-    R -- internet --> S[(Supabase Realtime)]
-    S -- internet --> V["Teléfono remoto<br/>(usuario 2)"]
+    R -- "solo lo que cambia" --> S[(Supabase)]
+    V["Teléfono remoto<br/>(usuario 2)"] -- "pide lo nuevo" --> S
 ```
 
 1. **Repetidor:** inicia sesión, conecta la batería y activa **Modo repetidor** en *Cuenta y monitoreo remoto*.
 2. Pulsa **Compartir con QR**. El código sirve una sola vez y vence en 10 minutos; también se puede enviar como texto.
 3. **Observador:** inicia sesión con otra cuenta, usa **Escanear QR** o **Pegar código** y pulsa **Ver en vivo**.
 
-El acceso remoto es de **solo lectura** y el dueño puede retirarlo cuando quiera.
+El acceso remoto es de **solo lectura** y el dueño puede retirarlo cuando quiera. Se actualiza cada **10 segundos**
+y solo viajan los valores que cambiaron.
 
 ## 👤 Cuenta opcional
 
@@ -100,7 +101,7 @@ la de depuración. Un fork necesita su propia clave y su propia huella en `.gith
 3. En el panel de Supabase:
    - *Authentication → URL Configuration*: añade `mibateria://auth` y `mibateria://auth/recovery` a *Redirect URLs*.
    - *Authentication → Emails*: configura un SMTP propio (el integrado solo envía a miembros de tu equipo).
-   - *Realtime → Settings*: desactiva *Allow public access*.
+   - *Realtime → Settings*: desactiva *Allow public access* (la app no usa Realtime; así nadie gasta tu cuota).
 
 > [!CAUTION]
 > La clave *secret* / `service_role` **nunca** va en la app, en el repositorio ni en estos secretos.
@@ -113,7 +114,7 @@ No uses `supabase config push` sin revisar `supabase/config.toml`: contiene valo
 protocol/   Kotlin puro (JVM): tramas JBD, ensamblador de notificaciones BLE y decodificadores. Con pruebas.
 app/        Android (Jetpack Compose): cliente BLE, modo demo, BatteryHub, alertas, servicio y pantallas.
   remote/   Cuentas, repetidor, invitaciones y visor remoto.
-supabase/   Esquema, seguridad por filas, funciones, permisos de Realtime y prueba de las reglas.
+supabase/   Esquema, seguridad por filas, funciones y prueba de las reglas.
 apk/        Última APK de main, publicada por GitHub Actions.
 ```
 
@@ -152,8 +153,16 @@ notificación activa. La escala de cada barra es: voltaje de 2.5 a 3.65 V por ce
 
 ### Remoto
 
-El repetidor publica en un canal privado de Realtime cada 2 s, solo si alguien está mirando, y guarda la última
-lectura una vez por minuto. Al retirar a un observador, el canal cambia.
+La lectura se divide en 50 posiciones (valores generales y hasta 32 celdas). El repetidor escribe una **máscara de
+bits** que indica cuáles cambiaron, seguida solo de esos valores (`push_battery_delta`). Cada observador pide lo
+cambiado desde la última versión que tiene (`pull_battery_delta`), así que no puede perderse cambios, y programa la
+consulta para justo después de la siguiente escritura.
+
+- Con alguien mirando se escribe al ritmo de refresco elegido, nunca más rápido que cada 10 s.
+- Sin nadie mirando o sin cambios, una escritura cada 30 s indica que el repetidor sigue vivo; la primera
+  actualización rápida puede tardar ese tiempo.
+- Tras 45 s sin escrituras, el observador muestra «sin señal del repetidor».
+- Un observador retirado deja de recibir datos en su siguiente consulta.
 
 </details>
 

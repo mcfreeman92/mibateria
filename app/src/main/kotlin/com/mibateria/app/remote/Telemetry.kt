@@ -5,8 +5,8 @@ import com.mibateria.protocol.ProductionDate
 import kotlinx.serialization.Serializable
 
 /**
- * One reading as it travels from the repeater to a remote viewer, both in the live broadcast and in
- * the stored last state. Temperatures are in °C; each viewer converts to their own unit.
+ * One reading as it goes from the repeater to a remote viewer (sliced into [TelemetrySlots]).
+ * Temperatures are in °C; each viewer converts to their own unit.
  */
 @Serializable
 data class Telemetry(
@@ -68,19 +68,4 @@ data class Telemetry(
             hardware = hardware,
         )
     }
-}
-
-/** What each member of a battery channel announces through Presence. */
-@Serializable
-data class PresenceInfo(val role: String) {
-    companion object {
-        const val VIEWER = "viewer"
-    }
-}
-
-/** Names shared by the publishing and the watching side. */
-object BatteryChannel {
-    const val EVENT = "telemetry"
-
-    fun topic(channelKey: String) = "battery:$channelKey"
 }

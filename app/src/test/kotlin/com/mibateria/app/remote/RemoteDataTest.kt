@@ -9,6 +9,8 @@ import com.mibateria.protocol.ProductionDate
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -44,6 +46,41 @@ class RemoteDataTest {
     fun storedPayloadOfAnotherShapeIsIgnored() {
         val battery = SharedBattery("id", "pack", "key", lastPayload = Json.parseToJsonElement("""{"soc":1}""").jsonObject)
         assertNull(battery.lastReading())
+    }
+
+    @Test
+    fun slotsHoldAWholeReading() {
+        val reading = Telemetry.of(info, List(8) { 3.3 }, "SP08S025")
+        assertEquals(reading, TelemetrySlots.decode(TelemetrySlots.encode(reading)))
+        assertNull(TelemetrySlots.decode(TelemetrySlots.empty()))
+
+        val stored = JsonObject(mapOf("slots" to JsonArray(TelemetrySlots.encode(reading))))
+        assertEquals(reading, SharedBattery("id", "pack", "key", lastPayload = stored).lastReading())
+    }
+
+    @Test
+    fun onlyWhatChangedTravels() {
+        val cells = List(8) { 3.3 }
+        val before = TelemetrySlots.encode(Telemetry.of(info, cells, null))
+        val changed = Telemetry.of(info.copy(currentAmps = -4.0), cells.toMutableList().also { it[2] = 3.29 }, null)
+        val after = TelemetrySlots.encode(changed)
+
+        val delta = TelemetrySlots.diff(before, after)
+        assertEquals((1L shl 1) or (1L shl 20), delta.mask) // current, third cell
+        assertEquals(2, delta.values.size)
+        assertEquals(changed, TelemetrySlots.decode(TelemetrySlots.apply(before, delta)))
+        assertEquals(0L, TelemetrySlots.diff(after, after).mask)
+
+        val whole = TelemetrySlots.diff(null, after)
+        assertEquals(changed, TelemetrySlots.decode(TelemetrySlots.apply(TelemetrySlots.empty(), whole)))
+    }
+
+    @Test
+    fun viewerAsksJustAfterTheNextWrite() {
+        assertEquals(10, RemotePace.intervalSeconds(1))
+        assertEquals(11_000L, RemotePace.pollDelayMs(10, 0))
+        assertEquals(7_000L, RemotePace.pollDelayMs(10, 4_000))
+        assertEquals(6_000L, RemotePace.pollDelayMs(10, 25_000))
     }
 
     @Test

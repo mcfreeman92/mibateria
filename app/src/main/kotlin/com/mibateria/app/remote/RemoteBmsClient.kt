@@ -8,19 +8,12 @@ import com.mibateria.protocol.BatteryInfo
 import com.mibateria.protocol.CalibrationFailure
 import com.mibateria.protocol.CalibrationOp
 import com.mibateria.protocol.CalibrationResult
-import io.github.jan.supabase.SupabaseClient
-import io.github.jan.supabase.realtime.RealtimeChannel
-import io.github.jan.supabase.realtime.broadcastFlow
-import io.github.jan.supabase.realtime.channel
-import io.github.jan.supabase.realtime.realtime
-import io.github.jan.supabase.realtime.track
+import io.github.jan.supabase.exceptions.RestException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,14 +22,14 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * A battery watched through somebody else's repeater. It is read only: the database refuses to let a
- * viewer publish, and there is no command channel. The device "address" is the battery id.
+ * viewer write, and there is no command channel. The device "address" is the battery id.
+ *
+ * It asks the database for the values that changed, at the pace the repeater writes them.
  */
-class RemoteBmsClient(private val client: SupabaseClient?, private val api: CloudApi?) : BmsClient {
+class RemoteBmsClient(private val api: CloudApi?) : BmsClient {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     private val _connection = MutableStateFlow(ConnectionState.Disconnected)
@@ -57,19 +50,17 @@ class RemoteBmsClient(private val client: SupabaseClient?, private val api: Clou
     override val errors: SharedFlow<String> = _errors.asSharedFlow()
 
     private var job: Job? = null
-    private var lastLiveAt = 0L
 
     override fun startScan() = Unit
     override fun stopScan() = Unit
 
     override fun connect(device: ScannedDevice) {
-        val client = client ?: return
         val api = api ?: return
         disconnect()
         _device.value = device
         _results.value = listOf(device)
         _connection.value = ConnectionState.Connecting
-        job = scope.launch { watch(client, api, device.address) }
+        job = scope.launch { watch(api, device.address) }
     }
 
     override fun disconnect() {
@@ -95,75 +86,37 @@ class RemoteBmsClient(private val client: SupabaseClient?, private val api: Clou
         _battery.value = null
         _cells.value = emptyList()
         _hardware.value = null
-        lastLiveAt = 0L
     }
 
-    private suspend fun watch(client: SupabaseClient, api: CloudApi, batteryId: String) {
+    private suspend fun watch(api: CloudApi, batteryId: String) {
+        var slots = TelemetrySlots.empty()
+        var version = 0L
         while (true) {
+            var pause = RETRY_MS
             try {
-                val shared = find(api, batteryId) ?: break
-                if (_battery.value == null) shared.lastReading()?.let(::show)
-                if (!listen(client, api, shared)) break
+                val update = api.pullDelta(batteryId, version)
+                if (update.version > 0) {
+                    val base = if (update.full) TelemetrySlots.empty() else slots
+                    slots = TelemetrySlots.apply(base, SlotDelta(update.mask, update.values))
+                    version = update.version
+                }
+                val live = update.version > 0 && update.ageMs < RemotePace.STALE_AFTER_MS
+                _connection.value = if (live) ConnectionState.Connected else ConnectionState.Connecting
+                // Also shown when stale: it is the last thing the repeater saw.
+                TelemetrySlots.decode(slots)?.let(::show)
+                pause = RemotePace.pollDelayMs(update.intervalSeconds, if (live) update.ageMs else 0)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                if (e is RestException && NO_ACCESS in "${e.error} ${e.message}") break
                 Log.w(TAG, "Remote link interrupted: ${e.javaClass.simpleName}")
                 _connection.value = ConnectionState.Connecting
-                delay(RETRY_MS)
             }
+            delay(pause)
         }
         _errors.tryEmit("Ya no tienes acceso a esta batería")
         job = null
         reset()
-    }
-
-    private suspend fun find(api: CloudApi, batteryId: String) = api.sharedBatteries().firstOrNull { it.id == batteryId }
-
-    /** Listens on the battery's channel. Returns true to rejoin (channel rotated), false if access is gone. */
-    private suspend fun listen(client: SupabaseClient, api: CloudApi, shared: SharedBattery): Boolean {
-        val channel = client.channel(BatteryChannel.topic(shared.channelKey)) { isPrivate = true }
-        try {
-            return coroutineScope {
-                val readings = launch {
-                    channel.broadcastFlow<Telemetry>(BatteryChannel.EVENT).collect {
-                        lastLiveAt = System.currentTimeMillis()
-                        show(it)
-                        _connection.value = ConnectionState.Connected
-                    }
-                }
-                withTimeoutOrNull(JOIN_TIMEOUT_MS) { channel.subscribe(blockUntilSubscribed = true) }
-                    ?: error("Could not join the battery channel")
-                // Announce ourselves after every (re)join so the repeater knows somebody is watching.
-                val announce = launch {
-                    channel.status.collect {
-                        if (it == RealtimeChannel.Status.SUBSCRIBED) {
-                            runCatching { channel.track(PresenceInfo(PresenceInfo.VIEWER)) }
-                        }
-                    }
-                }
-
-                var checkedAt = System.currentTimeMillis()
-                var rejoin = true
-                while (true) {
-                    delay(TICK_MS)
-                    val now = System.currentTimeMillis()
-                    if (now - lastLiveAt > STALE_AFTER_MS) _connection.value = ConnectionState.Connecting
-                    if (now - checkedAt >= ACCESS_CHECK_MS) {
-                        checkedAt = now
-                        val current = find(api, shared.id)
-                        if (current == null || current.channelKey != shared.channelKey) {
-                            rejoin = current != null
-                            break
-                        }
-                    }
-                }
-                readings.cancel()
-                announce.cancel()
-                rejoin
-            }
-        } finally {
-            withContext(NonCancellable) { runCatching { client.realtime.removeChannel(channel) } }
-        }
     }
 
     private fun show(reading: Telemetry) {
@@ -174,10 +127,7 @@ class RemoteBmsClient(private val client: SupabaseClient?, private val api: Clou
 
     private companion object {
         const val TAG = "RemoteBmsClient"
-        const val TICK_MS = 2_000L
-        const val STALE_AFTER_MS = 15_000L
-        const val ACCESS_CHECK_MS = 30_000L
-        const val JOIN_TIMEOUT_MS = 15_000L
-        const val RETRY_MS = 5_000L
+        const val NO_ACCESS = "no_access"
+        const val RETRY_MS = 10_000L
     }
 }

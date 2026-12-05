@@ -29,9 +29,9 @@ class MiBateriaApp : Application() {
     private val supabase by lazy { SupabaseProvider.create() }
     val cloud: CloudApi? by lazy { supabase?.let(::CloudApi) }
     val account: AccountManager by lazy { AccountManager(supabase) }
-    val repeater: Repeater by lazy { Repeater(this, supabase, cloud) }
+    val repeater: Repeater by lazy { Repeater(this, cloud) }
     val cloudHistory: CloudHistory by lazy { CloudHistory(this, cloud) }
-    val remoteClient: RemoteBmsClient by lazy { RemoteBmsClient(supabase, cloud) }
+    val remoteClient: RemoteBmsClient by lazy { RemoteBmsClient(cloud) }
     val hub: BatteryHub by lazy { BatteryHub(this) }
 
     override fun onCreate() {

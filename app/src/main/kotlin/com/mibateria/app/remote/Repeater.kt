@@ -3,18 +3,10 @@ package com.mibateria.app.remote
 import android.util.Log
 import com.mibateria.app.MiBateriaApp
 import com.mibateria.app.ble.ConnectionState
-import io.github.jan.supabase.SupabaseClient
-import io.github.jan.supabase.realtime.RealtimeChannel
-import io.github.jan.supabase.realtime.broadcast
-import io.github.jan.supabase.realtime.channel
-import io.github.jan.supabase.realtime.presenceDataFlow
-import io.github.jan.supabase.realtime.realtime
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -23,9 +15,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
-import kotlinx.coroutines.yield
+import kotlinx.serialization.json.JsonElement
 
 sealed interface RepeaterStatus {
     data object Off : RepeaterStatus
@@ -37,25 +27,23 @@ sealed interface RepeaterStatus {
 }
 
 /**
- * Repeater mode: forwards the readings of the Bluetooth battery to Supabase. It broadcasts live only
- * while somebody is watching (which keeps the message quota low) and stores the latest reading every
- * minute so viewers still see something if this phone goes offline.
+ * Repeater mode: stores the readings of the Bluetooth battery in the database for remote viewers. Only
+ * the values that changed are written, at the refresh rate (never faster than [RemotePace] allows) while
+ * somebody is watching, and at the heartbeat pace otherwise.
  */
-class Repeater(private val app: MiBateriaApp, private val client: SupabaseClient?, private val api: CloudApi?) {
+class Repeater(private val app: MiBateriaApp, private val api: CloudApi?) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private val generation = MutableStateFlow(0)
 
     private val _status = MutableStateFlow<RepeaterStatus>(RepeaterStatus.Off)
     val status: StateFlow<RepeaterStatus> = _status.asStateFlow()
 
-    private data class Inputs(val enabled: Boolean, val userId: String?, val address: String?, val name: String?, val generation: Int)
+    private data class Inputs(val enabled: Boolean, val userId: String?, val address: String?, val name: String?)
 
     fun start() {
-        val client = client ?: return
         val api = api ?: return
         scope.launch {
-            combine(app.settings.repeaterEnabled, app.account.account, app.bleClient.device, generation) { enabled, account, device, gen ->
-                Inputs(enabled, account?.userId, device?.address, device?.name, gen)
+            combine(app.settings.repeaterEnabled, app.account.account, app.bleClient.device) { enabled, account, device ->
+                Inputs(enabled, account?.userId, device?.address, device?.name)
             }.distinctUntilChanged().collectLatest { input ->
                 val waiting = when {
                     !input.enabled -> RepeaterStatus.Off
@@ -64,21 +52,16 @@ class Repeater(private val app: MiBateriaApp, private val client: SupabaseClient
                     else -> null
                 }
                 if (waiting != null) _status.value = waiting
-                else serve(client, api, checkNotNull(input.address), input.name.orEmpty())
+                else serve(api, checkNotNull(input.address), input.name.orEmpty())
             }
         }
     }
 
-    /** Rejoins with fresh data, e.g. right after removing a viewer rotated the channel. */
-    fun restart() {
-        generation.value++
-    }
-
-    private suspend fun serve(client: SupabaseClient, api: CloudApi, deviceKey: String, name: String) {
+    private suspend fun serve(api: CloudApi, deviceKey: String, name: String) {
         while (true) {
             _status.value = RepeaterStatus.Starting
             try {
-                publish(client, api, api.registerBattery(deviceKey, name))
+                publish(api, api.registerBattery(deviceKey, name))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -89,51 +72,45 @@ class Repeater(private val app: MiBateriaApp, private val client: SupabaseClient
         }
     }
 
-    /** Publishes on the battery's channel; returns when that channel has been rotated. */
-    private suspend fun publish(client: SupabaseClient, api: CloudApi, battery: OwnBattery) {
-        val channel = client.channel(BatteryChannel.topic(battery.channelKey)) { isPrivate = true }
-        try {
-            coroutineScope {
-                var viewers = 0
-                val presence = launch {
-                    channel.presenceDataFlow<PresenceInfo>().collect { members ->
-                        viewers = members.count { it.role == PresenceInfo.VIEWER }
-                        _status.value = RepeaterStatus.Live(battery.id, viewers)
-                    }
-                }
-                yield() // let the presence listener register before joining
-                withTimeoutOrNull(JOIN_TIMEOUT_MS) { channel.subscribe(blockUntilSubscribed = true) }
-                    ?: error("Could not join the battery channel")
-                _status.value = RepeaterStatus.Live(battery.id, viewers)
+    private suspend fun publish(api: CloudApi, battery: OwnBattery) {
+        // What the database holds, as far as we know. Null makes the next write a whole reading.
+        var stored: List<JsonElement>? = null
+        var version: Long? = null
+        var viewers = 0
+        var writtenAt = 0L
+        _status.value = RepeaterStatus.Live(battery.id, viewers)
 
-                var savedAt = 0L
-                while (true) {
-                    val info = app.bleClient.battery.value
-                    if (info != null && app.bleClient.connection.value == ConnectionState.Connected) {
-                        val reading = Telemetry.of(info, app.bleClient.cells.value, app.bleClient.hardwareVersion.value)
-                        if (viewers > 0 && channel.status.value == RealtimeChannel.Status.SUBSCRIBED) {
-                            channel.broadcast(BatteryChannel.EVENT, reading)
-                        }
-                        val now = System.currentTimeMillis()
-                        if (now - savedAt >= SAVE_EVERY_MS) {
-                            savedAt = now
-                            if (api.saveState(battery.id, reading) != battery.channelKey) break
-                        }
+        while (true) {
+            val startedAt = System.currentTimeMillis()
+            val interval = RemotePace.intervalSeconds(app.settings.refreshSeconds.value)
+            val info = app.bleClient.battery.value
+            if (info != null && app.bleClient.connection.value == ConnectionState.Connected) {
+                val slots = TelemetrySlots.encode(
+                    Telemetry.of(info, app.bleClient.cells.value, app.bleClient.hardwareVersion.value),
+                )
+                val delta = TelemetrySlots.diff(stored, slots)
+                val heartbeatDue = startedAt - writtenAt >= RemotePace.HEARTBEAT_MS
+                if (stored == null || heartbeatDue || (viewers > 0 && delta.mask != 0L)) {
+                    val result = api.pushDelta(battery.id, version, delta, interval)
+                    viewers = result.viewers
+                    if (result.resync) {
+                        stored = null
+                        version = null
+                    } else {
+                        stored = slots
+                        version = result.version
+                        writtenAt = startedAt
                     }
-                    delay(PUBLISH_EVERY_MS)
+                    _status.value = RepeaterStatus.Live(battery.id, viewers)
                 }
-                presence.cancel()
             }
-        } finally {
-            withContext(NonCancellable) { runCatching { client.realtime.removeChannel(channel) } }
+            delay((interval * 1_000L - (System.currentTimeMillis() - startedAt)).coerceAtLeast(MIN_PAUSE_MS))
         }
     }
 
     private companion object {
         const val TAG = "Repeater"
-        const val PUBLISH_EVERY_MS = 2_000L
-        const val SAVE_EVERY_MS = 60_000L
-        const val JOIN_TIMEOUT_MS = 15_000L
+        const val MIN_PAUSE_MS = 1_000L
         const val RETRY_MS = 10_000L
     }
 }

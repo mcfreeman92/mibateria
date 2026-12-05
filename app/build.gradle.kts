@@ -39,8 +39,8 @@ android {
         targetSdk = 35
         // Android only installs an update whose versionCode is not lower than the installed one,
         // so CI passes a number that grows with every published build.
-        versionCode = System.getenv("APP_VERSION_CODE")?.toIntOrNull() ?: 11
-        versionName = "0.9.0"
+        versionCode = System.getenv("APP_VERSION_CODE")?.toIntOrNull() ?: 12
+        versionName = "0.10.0"
 
         buildConfigField("String", "SUPABASE_URL", "\"${cloudSetting("SUPABASE_URL")}\"")
         buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\"${cloudSetting("SUPABASE_PUBLISHABLE_KEY")}\"")
@@ -100,7 +100,6 @@ dependencies {
     implementation(platform(libs.supabase.bom))
     implementation(libs.supabase.auth)
     implementation(libs.supabase.postgrest)
-    implementation(libs.supabase.realtime)
     implementation(libs.ktor.client.okhttp)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.zxing.core)
