@@ -110,7 +110,6 @@ class CloudViewModel(private val app: MiBateriaApp) : ViewModel() {
 
     fun removeViewer(batteryId: String, viewerId: String) = withCloud { api, userId ->
         api.revokeAccess(batteryId, viewerId)
-        app.repeater.restart() // move to the new channel right away
         load(api, userId)
     }
 

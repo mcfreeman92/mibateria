@@ -9,6 +9,7 @@ declare
   stranger_id uuid := gen_random_uuid();
   bat public.batteries;
   invite jsonb;
+  delta jsonb;
   old_topic text;
   rows_seen integer;
   failed boolean;
@@ -97,6 +98,46 @@ begin
   begin perform public.revoke_battery_access(bat.id, viewer_id); exception when others then failed := sqlerrm = 'not_allowed'; end;
   assert failed, 'stranger cannot revoke';
 
+  -- Delta readings. Slots 0, 1 and 62: mask = 1 + 2 + 2^62.
+  perform set_config('request.jwt.claims', json_build_object('sub', owner_id, 'role', 'authenticated')::text, true);
+  delta := public.push_battery_delta(bat.id, null, 4611686018427387907, '[26.4, -3.5, 7]'::jsonb, 10);
+  assert (delta ->> 'version')::bigint = 1 and not (delta ->> 'resync')::boolean, 'first push';
+  delta := public.push_battery_delta(bat.id, 1, 2, '[-4.0]'::jsonb, 10);
+  assert (delta ->> 'version')::bigint = 2, 'delta push';
+  delta := public.push_battery_delta(bat.id, 2, 0, '[]'::jsonb, 10);
+  assert (delta ->> 'version')::bigint = 2, 'heartbeat keeps the version';
+  delta := public.push_battery_delta(bat.id, 1, 2, '[-9.9]'::jsonb, 10);
+  assert (delta ->> 'resync')::boolean, 'stale base asks for a whole reading';
+  failed := false;
+  begin perform public.push_battery_delta(bat.id, 2, 3, '[1]'::jsonb, 10); exception when others then failed := sqlerrm = 'bad_delta'; end;
+  assert failed, 'values must match the mask';
+
+  perform set_config('request.jwt.claims', json_build_object('sub', viewer_id, 'role', 'authenticated')::text, true);
+  delta := public.pull_battery_delta(bat.id, 0);
+  assert (delta ->> 'full')::boolean and (delta ->> 'mask')::bigint = 4611686018427387907
+    and delta -> 'values' = '[26.4, -4.0, 7]'::jsonb, 'whole reading';
+  delta := public.pull_battery_delta(bat.id, 1);
+  assert (delta ->> 'mask')::bigint = 2 and delta -> 'values' = '[-4.0]'::jsonb, 'only what changed';
+  delta := public.pull_battery_delta(bat.id, 2);
+  assert (delta ->> 'mask')::bigint = 0, 'nothing new';
+  delta := public.pull_battery_delta(bat.id, 99);
+  assert (delta ->> 'full')::boolean, 'unknown version gets the whole reading';
+  failed := false;
+  begin perform public.push_battery_delta(bat.id, 2, 0, '[]'::jsonb, 10); exception when others then failed := sqlerrm = 'not_owner'; end;
+  assert failed, 'viewer cannot push';
+  failed := false;
+  begin select count(*) into rows_seen from public.battery_live; exception when insufficient_privilege then failed := true; end;
+  assert failed, 'live readings are only reachable through functions';
+
+  perform set_config('request.jwt.claims', json_build_object('sub', stranger_id, 'role', 'authenticated')::text, true);
+  failed := false;
+  begin perform public.pull_battery_delta(bat.id, 0); exception when others then failed := sqlerrm = 'no_access'; end;
+  assert failed, 'stranger cannot pull';
+
+  perform set_config('request.jwt.claims', json_build_object('sub', owner_id, 'role', 'authenticated')::text, true);
+  delta := public.push_battery_delta(bat.id, 2, 0, '[]'::jsonb, 10);
+  assert (delta ->> 'viewers')::integer = 1, 'repeater sees who is watching';
+
   -- Owner revokes: access disappears and the channel rotates.
   perform set_config('request.jwt.claims', json_build_object('sub', owner_id, 'role', 'authenticated')::text, true);
   select count(*) into rows_seen from public.list_battery_viewers(bat.id);
@@ -110,6 +151,9 @@ begin
   assert rows_seen = 0, 'revoked viewer sees nothing';
   select count(*) into rows_seen from public.battery_history;
   assert rows_seen = 0, 'revoked viewer sees no history';
+  failed := false;
+  begin perform public.pull_battery_delta(bat.id, 0); exception when others then failed := sqlerrm = 'no_access'; end;
+  assert failed, 'revoked viewer cannot pull';
 
   perform set_config('request.jwt.claims', json_build_object('sub', owner_id, 'role', 'authenticated')::text, true);
   delete from public.battery_history where battery_id = bat.id;

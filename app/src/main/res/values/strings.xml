@@ -254,12 +254,12 @@
     <string name="cloud_password_saved">Contraseña actualizada.</string>
     <string name="cloud_link_failed">El enlace del correo no sirvió: puede haber vencido, haberse usado ya o pedirse desde otro teléfono.</string>
     <string name="cloud_repeater">Modo repetidor</string>
-    <string name="cloud_repeater_desc">Este teléfono, conectado a la batería por Bluetooth, envía los datos por internet a quienes autorices.</string>
+    <string name="cloud_repeater_desc">Este teléfono, conectado a la batería por Bluetooth, envía por internet a quienes autorices solo los valores que cambian, cada 10 segundos.</string>
     <string name="cloud_repeater_off">Apagado</string>
     <string name="cloud_repeater_needs_battery">Esperando: conecta una batería por Bluetooth.</string>
     <string name="cloud_repeater_starting">Conectando con la nube…</string>
-    <string name="cloud_repeater_idle">Activo. Nadie está mirando ahora.</string>
-    <string name="cloud_repeater_watched">Transmitiendo en vivo. Observadores: %1$d</string>
+    <string name="cloud_repeater_idle">Activo. Nadie está mirando: se guarda una lectura cada 30 segundos.</string>
+    <string name="cloud_repeater_watched">Transmitiendo. Observadores: %1$d</string>
     <string name="cloud_repeater_failed">Sin conexión con la nube. Reintentando…</string>
     <string name="cloud_share_qr">Compartir con QR</string>
     <string name="cloud_qr_title">Escanea para monitorear</string>

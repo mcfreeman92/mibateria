@@ -11,7 +11,7 @@ Qué está hecho, qué tienes que configurar en Supabase, cómo probarlo y qué 
 | App Android (Bluetooth, gráficas, control, alertas, demo) | Compila y pasa pruebas. **Sin validar con una batería real** |
 | Cuentas, ajustes sincronizados, repetidor, QR, visor remoto, historial | Compila. **Sin probar de punta a punta** |
 | Base de datos y permisos | Aplicada en el proyecto `myBateria`; la prueba de reglas pasa |
-| Canal en vivo (Realtime) | Permisos creados; **sin probar con dos teléfonos** |
+| Remoto por consulta a la base (solo cambios, cada 10 s) | Prueba de reglas correcta; **sin probar con dos teléfonos** |
 | APK | GitHub Actions la compila y la guarda en `apk/` en cada push a `main` |
 
 ## 2. Lo que tienes que hacer en Supabase
@@ -25,7 +25,7 @@ Las tablas, funciones y permisos **ya están creados**. Solo falta la configurac
 - [ ] *Realtime → Settings* → desactivar **Allow public access** → guardar.
 
 El repositorio es público y la APK lleva la clave publicable. Con esta opción activa, cualquiera puede gastar
-tu cuota de mensajes sin tener cuenta. La app ya usa canales privados, así que no se rompe nada.
+tu cuota de mensajes sin tener cuenta. Desde la versión 0.10.0 la app no usa Realtime, así que no se rompe nada.
 
 ### Paso 2. Direcciones de retorno
 
@@ -130,12 +130,13 @@ Necesitas la APK, dos teléfonos y dos correos distintos. Al menos uno **no** de
 
 **Remoto (teléfono B, con datos móviles)**
 
-- [ ] Escanear el QR → aparece la batería → *Ver en vivo* actualiza cada pocos segundos.
+- [ ] Escanear el QR → aparece la batería → *Ver en vivo* se actualiza cada 10 s (la primera vez, hasta 30 s).
 - [ ] El mismo QR no sirve una segunda vez.
 - [ ] La pestaña *Control* indica que no está disponible.
 - [ ] *Parámetros* muestra el historial, incluidos 7 y 30 días.
-- [ ] Apagar el repetidor: B indica "sin señal del repetidor".
-- [ ] En A, *Quitar* al usuario: B pierde el acceso en menos de un minuto.
+- [ ] Apagar el repetidor: B indica "sin señal del repetidor" en menos de un minuto.
+- [ ] En A, *Quitar* al usuario: B pierde el acceso en unos segundos.
+- [ ] Los dos teléfonos deben tener la versión 0.10.0 o posterior.
 
 **Sin internet**
 
@@ -163,8 +164,7 @@ Cifras a comprobar en <https://supabase.com/pricing>.
 | Recurso | Límite | Qué significa aquí |
 |---|---|---|
 | Base de datos | 500 MB | Una batería registrando 24/7 ocupa **6,5 MB** por 30 días (medido): unas 70 baterías como máximo |
-| Mensajes de Realtime | 2 millones al mes | Un observador mirando 24/7 gasta unos 2,6 millones: alcanza para unos 23 días seguidos. Sin nadie mirando no se gasta |
-| Conexiones simultáneas | 200 | Repetidores más observadores conectados a la vez |
+| Tráfico de salida | 5 GB al mes, para toda la organización | Un observador mirando 24/7 hace unas 8 600 consultas al día; se estiman menos de 300 MB al mes (sin medir) |
 | Inactividad | El proyecto se pausa tras una semana sin uso | Se reactiva desde el panel |
 
 Protecciones ya activas: máximo 10 baterías por cuenta, una muestra por minuto y limpieza diaria de lo que
