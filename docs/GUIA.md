@@ -174,6 +174,15 @@ pase de 30 días. Revisa el consumo en *Organization → Usage*.
 
 - **Publicar una versión:** rama → *pull request* → fusionar en `main`. Actions actualiza `apk/mybateria.apk`
   con un commit propio, así que haz `git pull` antes de seguir.
+- **Aprobar cambios de otros:** abre el *pull request* → *Files changed* → *Review changes* → **Approve** →
+  vuelve a *Conversation* y fusiona. Revisa con especial atención lo que toque `.github/`, la firma o la base de datos.
+- **Tus propios cambios:** GitHub no deja aprobarse a uno mismo. Como administrador, al fusionar marca la opción
+  de saltar las reglas (*bypass*).
+- **Protección de `main`:** está en *Settings → Rules → Rulesets*. La clave de despliegue
+  (*Settings → Deploy keys*, secreto `PUBLISH_DEPLOY_KEY` del entorno `release`) permite que Actions guarde la APK.
+  Cualquier clave de despliegue con escritura puede saltarse la regla: no agregues otras.
+- **Colaboradores:** dales acceso en *Settings → Collaborators*. No les des el rol de administrador ni los pongas
+  en `CODEOWNERS` si quieres seguir siendo la única persona que aprueba.
 - **Cambiar la base de datos:** crea una migración nueva en `supabase/migrations/` (no edites las anteriores) y:
   ```bash
   supabase db push --linked

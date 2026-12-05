@@ -14,7 +14,7 @@ No publiques correos, contraseñas, códigos de invitación ni claves.
 
 ## Proponer cambios
 
-1. Haz un *fork* y crea una rama desde `main`.
+1. Haz un *fork* (o una rama, si eres colaborador) desde `main`.
 2. Usa [Conventional Commits](https://www.conventionalcommits.org/es/) (`feat:`, `fix:`, `docs:`...).
 3. Agrega pruebas cuando toques `protocol/`, las alertas o los datos remotos.
 4. Abre el *pull request*. GitHub Actions ejecuta las pruebas y compila la APK.
@@ -23,6 +23,14 @@ En los *pull requests* desde un fork no hay secretos de Supabase: la APK se comp
 Para probarlas usa [tu propio proyecto](README.md#tu-propio-supabase).
 
 No modifiques `apk/`: la actualiza el workflow.
+
+### Aprobación
+
+Nadie escribe directamente en `main`. Para fusionar, el *pull request* necesita:
+
+- que las pruebas y la compilación (`build`) pasen, y
+- la **aprobación del mantenedor** ([CODEOWNERS](.github/CODEOWNERS)). Si añades commits después, hay que aprobar
+  de nuevo.
 
 ## Cuidado especial
 
