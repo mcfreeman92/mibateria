@@ -48,7 +48,7 @@ jobs:
     runs-on: ubuntu-latest
     environment: release
     permissions:
-      contents: write # to store the APK in apk/
+      contents: read # the APK is pushed with the deploy key, not with the workflow token
     env:
       # SHA-256 of the signing certificate. It is public information: every APK carries it.
       CERTIFICATE_SHA256: 6f512c75d98892290c9484baa4430536064d630ad5870c53c6d384073ccab195
@@ -87,15 +87,29 @@ jobs:
         with:
           name: mybateria-apk
           path: app/build/outputs/apk/release/app-release.apk
-      # Keeps the latest APK of main inside the repository. Pushes made with the workflow token do not
-      # start new runs, so this cannot loop.
+      # main only accepts reviewed pull requests, so the APK is pushed with a deploy key that the ruleset
+      # lets through. The key lives in the "release" environment.
+      - name: Check out a copy to publish from
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: publish-copy
+          ssh-key: ${{ secrets.PUBLISH_DEPLOY_KEY }}
+      # Keeps the latest APK of main inside the repository. [skip ci] stops this push from starting a loop.
       - name: Store the APK in apk/
+        working-directory: publish-copy
         run: |
           mkdir -p apk
-          cp app/build/outputs/apk/release/app-release.apk apk/mybateria.apk
+          cp ../app/build/outputs/apk/release/app-release.apk apk/mybateria.apk
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add apk/mybateria.apk
           if git diff --cached --quiet; then exit 0; fi
           git commit -m "chore: update APK from ${GITHUB_SHA::7} [skip ci]"
-          git push origin HEAD:main || echo "::warning::main moved on while building; its own run stores the newer APK"
+          if git push origin HEAD:main; then exit 0; fi
+          git fetch -q origin main
+          if [ "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA" ]; then
+            echo "::error::Could not push the APK: check the deploy key and the branch ruleset"
+            exit 1
+          fi
+          echo "::warning::main moved on while building; its own run stores the newer APK"
